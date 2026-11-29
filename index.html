@@ -11,52 +11,53 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Chart.js (versi dipin) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
-        /* ============ Design tokens (Minimalism & Swiss, dashboard padat) ============ */
+        /* ============ Design tokens: lantai gudang (terang) dan gudang malam (gelap) ============ */
         :root {
             color-scheme: light;
-            --bg: #F3F5F8;        --surface: #FFFFFF;   --surface-2: #F7F9FB;
-            --border: #E1E6ED;    --border-strong: #C9D1DC;
-            --text: #0F172A;      --muted: #475569;     --faint: #637085;
-            --ink: #1E293B;       --on-ink: #FFFFFF;    --focus: #2563EB;
-            --grid: #E9EDF2;
-            --ok-fg: #166534;     --ok-bg: #DCFCE7;     --ok-s: #15803D;     --on-ok-s: #FFFFFF;
-            --warn-fg: #92400E;   --warn-bg: #FEF3C7;   --warn-s: #F59E0B;   --on-warn-s: #3B2300;
-            --bad-fg: #991B1B;    --bad-bg: #FEE2E2;    --bad-s: #DC2626;    --on-bad-s: #FFFFFF;
-            --info-fg: #1E40AF;   --info-bg: #DBEAFE;   --info-s: #2563EB;
-            --violet-s: #7C3AED;
-            --font-ui: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-            --font-num: 'Fira Code', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+            --bg: #E9EAE7;        --surface: #F8F8F6;   --surface-2: #EFEFEB;
+            --border: #D3D4CE;    --border-strong: #B3B5AC;
+            --text: #1B2430;      --muted: #424B57;     --faint: #5C6470;
+            --ink: #1D3557;       --on-ink: #FFFFFF;    --focus: #1D5FD1;
+            --beam: #F26A1B;      --on-beam: #1B1208;
+            --grid: #DCDDD7;
+            --ok-fg: #1B6B3A;     --ok-bg: #DCEFE1;     --ok-s: #1F7A44;     --on-ok-s: #FFFFFF;
+            --warn-fg: #6E4A00;   --warn-bg: #FFEFB8;   --warn-s: #FFC400;   --on-warn-s: #231A00;
+            --bad-fg: #9B1C1C;    --bad-bg: #F9DEDB;    --bad-s: #C62828;    --on-bad-s: #FFFFFF;
+            --info-fg: #17407A;   --info-bg: #DCE7F5;   --info-s: #1D5FD1;
+            --font-ui: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-display: 'Barlow Condensed', 'Arial Narrow', 'Barlow', sans-serif;
+            --font-num: 'Barlow Condensed', 'Arial Narrow', sans-serif;
         }
         :root[data-theme="dark"] {
             color-scheme: dark;
-            --bg: #0B1220;        --surface: #131C2E;   --surface-2: #1A2438;
-            --border: #27324A;    --border-strong: #3A4763;
-            --text: #F1F5F9;      --muted: #A9B6C9;     --faint: #8493AA;
-            --ink: #E2E8F0;       --on-ink: #0F172A;    --focus: #60A5FA;
-            --grid: #222D44;
-            --ok-fg: #86EFAC;     --ok-bg: #12331F;     --ok-s: #22C55E;     --on-ok-s: #052E16;
-            --warn-fg: #FCD34D;   --warn-bg: #3A2A07;   --warn-s: #F59E0B;   --on-warn-s: #2A1B00;
-            --bad-fg: #FCA5A5;    --bad-bg: #3B1416;    --bad-s: #F87171;    --on-bad-s: #2B0A0A;
-            --info-fg: #93C5FD;   --info-bg: #12284A;   --info-s: #60A5FA;
-            --violet-s: #A78BFA;
+            --bg: #10161F;        --surface: #171F2B;   --surface-2: #1E2837;
+            --border: #2B3647;    --border-strong: #3F4C61;
+            --text: #EEF1F4;      --muted: #B4BECC;     --faint: #8E9AAB;
+            --ink: #E8EDF4;       --on-ink: #10161F;    --focus: #6FA8FF;
+            --beam: #FF8A3D;      --on-beam: #1B0F05;
+            --grid: #222D3E;
+            --ok-fg: #7FE0A2;     --ok-bg: #12301E;     --ok-s: #34C26A;     --on-ok-s: #04210F;
+            --warn-fg: #FFD84D;   --warn-bg: #3A2F06;   --warn-s: #FFC400;   --on-warn-s: #231A00;
+            --bad-fg: #FFAAA3;    --bad-bg: #3B1618;    --bad-s: #FF7A72;    --on-bad-s: #2B0A0A;
+            --info-fg: #A8C8FF;   --info-bg: #14274A;   --info-s: #6FA8FF;
         }
         @media (prefers-color-scheme: dark) {
             :root:not([data-theme="light"]) {
                 color-scheme: dark;
-                --bg: #0B1220;        --surface: #131C2E;   --surface-2: #1A2438;
-                --border: #27324A;    --border-strong: #3A4763;
-                --text: #F1F5F9;      --muted: #A9B6C9;     --faint: #8493AA;
-                --ink: #E2E8F0;       --on-ink: #0F172A;    --focus: #60A5FA;
-                --grid: #222D44;
-                --ok-fg: #86EFAC;     --ok-bg: #12331F;     --ok-s: #22C55E;     --on-ok-s: #052E16;
-                --warn-fg: #FCD34D;   --warn-bg: #3A2A07;   --warn-s: #F59E0B;   --on-warn-s: #2A1B00;
-                --bad-fg: #FCA5A5;    --bad-bg: #3B1416;    --bad-s: #F87171;    --on-bad-s: #2B0A0A;
-                --info-fg: #93C5FD;   --info-bg: #12284A;   --info-s: #60A5FA;
-                --violet-s: #A78BFA;
+                --bg: #10161F;        --surface: #171F2B;   --surface-2: #1E2837;
+            --border: #2B3647;    --border-strong: #3F4C61;
+            --text: #EEF1F4;      --muted: #B4BECC;     --faint: #8E9AAB;
+            --ink: #E8EDF4;       --on-ink: #10161F;    --focus: #6FA8FF;
+            --beam: #FF8A3D;      --on-beam: #1B0F05;
+            --grid: #222D3E;
+            --ok-fg: #7FE0A2;     --ok-bg: #12301E;     --ok-s: #34C26A;     --on-ok-s: #04210F;
+            --warn-fg: #FFD84D;   --warn-bg: #3A2F06;   --warn-s: #FFC400;   --on-warn-s: #231A00;
+            --bad-fg: #FFAAA3;    --bad-bg: #3B1618;    --bad-s: #FF7A72;    --on-bad-s: #2B0A0A;
+            --info-fg: #A8C8FF;   --info-bg: #14274A;   --info-s: #6FA8FF;
             }
         }
 
@@ -75,7 +76,7 @@
 
         /* ============ Dasar ============ */
         html { -webkit-text-size-adjust: 100%; }
-        body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
         .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
         .ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .ic-sm { width: 14px; height: 14px; }
@@ -84,14 +85,14 @@
         .stack > * + * { margin-top: 16px; }
 
         /* ============ Komponen ============ */
-        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
         .card-pad { padding: 16px 20px; }
         .card-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
-        .h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; display: flex; align-items: center; gap: 8px; }
-        .sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
-        .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+        .h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: 0; display: flex; align-items: center; gap: 8px; }
+        .sub { font-size: 13px; color: var(--faint); margin-top: 2px; }
+        .eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); }
 
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 500 13px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; white-space: nowrap; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; white-space: nowrap; }
         .btn:hover { background: var(--surface-2); border-color: var(--faint); }
         .btn:disabled { opacity: .6; cursor: progress; }
         .btn-primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
@@ -100,16 +101,16 @@
         .spin .ic { animation: spin 0.9s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        .field { min-height: 36px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; font: 500 13px/1 var(--font-ui); }
+        .field { min-height: 36px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 0 10px; font: 600 14px/1 var(--font-ui); }
         select.field { padding-right: 28px; max-width: 100%; }
-        .field-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+        .field-label { font-size: 13px; font-weight: 600; color: var(--muted); }
 
-        .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
-        .seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); font: 500 12px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, color .18s; white-space: nowrap; }
+        .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 2px; gap: 2px; }
+        .seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); font: 600 13px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, color .18s; white-space: nowrap; }
         .seg button:hover { color: var(--text); }
         .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
 
-        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; }
         .chip-ok { background: var(--ok-bg); color: var(--ok-fg); }
         .chip-warn { background: var(--warn-bg); color: var(--warn-fg); }
         .chip-bad { background: var(--bad-bg); color: var(--bad-fg); }
@@ -128,9 +129,9 @@
         /* ============ Header ============ */
         .topbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
         .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-        .brand-mark { width: 44px; height: 44px; border-radius: 10px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; flex: none; }
+        .brand-mark { width: 44px; height: 44px; border-radius: 6px; background: var(--ink); color: var(--beam); display: grid; place-items: center; flex: none; }
         .brand-mark .ic { width: 22px; height: 22px; }
-        h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+        h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
         .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
         .toolbar { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; padding: 14px 20px; }
@@ -139,13 +140,13 @@
         .toolbar .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
         /* ============ KPI ============ */
-        .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border); overflow: hidden; }
         @media (min-width: 1024px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        .kpi { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+        .kpi { background: var(--surface); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
         .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .kpi-val { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-        .kpi-val.md { font-size: 20px; line-height: 1.2; }
-        .kpi-val.sm { font-size: 14px; line-height: 1.4; font-weight: 500; }
+        .kpi-val { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 46px; font-weight: 600; letter-spacing: 0; line-height: 1; }
+        .kpi-val.md { font-size: 32px; line-height: 1.1; }
+        .kpi-val.sm { font-family: var(--font-ui); font-size: 16px; line-height: 1.4; font-weight: 600; }
         .kpi-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
         .kpi-note { font-size: 12px; color: var(--faint); }
         .kpi-link { cursor: pointer; transition: border-color .18s, background-color .18s; text-align: left; }
@@ -160,7 +161,7 @@
         .scroll-y { max-height: 320px; overflow-y: auto; }
 
         .unchecked { display: flex; flex-direction: column; gap: 6px; list-style: none; padding: 0; margin: 0; }
-        .unchecked li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 13px; font-weight: 500; }
+        .unchecked li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-2); font-size: 13px; font-weight: 500; }
         .unchecked .ic { color: var(--bad-s); }
         .state { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; }
         .state-ok { background: var(--ok-bg); color: var(--ok-fg); }
@@ -168,8 +169,8 @@
 
         /* ============ Tabel ============ */
         .tbl-wrap { overflow-x: auto; }
-        table.tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-        .tbl th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); background: var(--surface-2); padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+        table.tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        .tbl th { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--surface-2); padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
         .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .tbl tbody tr:last-child td { border-bottom: 0; }
         .tbl th:first-child, .tbl td:first-child { padding-left: 20px; }
@@ -178,22 +179,22 @@
         .tbl tbody tr { transition: background-color .15s; }
         .tbl tbody tr:hover { background: var(--surface-2); }
         .tbl tr.row-link { cursor: pointer; }
-        .tbl .rak { font-weight: 600; font-size: 13px; }
+        .tbl .rak { font-weight: 600; font-size: 14px; }
         .flag { display: inline-flex; align-items: center; gap: 5px; color: var(--bad-fg); font-weight: 600; }
         #leaderboard-scroll { max-height: 440px; overflow: auto; }
         #leaderboard-scroll thead th, .modal-scroll thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--border); }
-        .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 600 12px/1 var(--font-num); }
-        .rank.r1 { background: #F5C84B; color: #3B2A00; }
-        .rank.r2 { background: #CBD5E1; color: #1E293B; }
-        .rank.r3 { background: #E0A878; color: #3A1D08; }
-        .rank.rn { color: var(--faint); background: transparent; }
-        .meter { height: 5px; border-radius: 99px; background: var(--grid); overflow: hidden; margin-top: 6px; min-width: 120px; }
+        .rank { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 4px; font: 700 18px/1 var(--font-display); }
+        .rank.r1 { background: var(--beam); color: var(--on-beam); }
+        .rank.r2 { background: var(--ink); color: var(--on-ink); }
+        .rank.r3 { background: var(--border-strong); color: var(--text); }
+        .rank.rn { color: var(--faint); background: transparent; font-weight: 600; }
+        .meter { height: 6px; border-radius: 1px; background: var(--grid); overflow: hidden; margin-top: 6px; min-width: 120px; }
         .meter > i { display: block; height: 100%; border-radius: inherit; }
 
         /* ============ Modal ============ */
         .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 13, 24, .55); backdrop-filter: blur(3px); }
         .modal.open { display: flex; }
-        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 760px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 100%; max-width: 760px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
         .modal-box.wide { max-width: 1040px; }
         .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
         .modal-scroll { overflow: auto; flex: 1; }
@@ -202,6 +203,7 @@
         .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--muted); }
         .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
+        .hazard { height: 8px; background: repeating-linear-gradient(-45deg, #FFC400 0 12px, #1B1B1B 12px 24px); }
         .print-only { display: none; }
 
         @media (pointer: coarse) {
@@ -223,12 +225,16 @@
         @media print {
             :root:root:root {
                 color-scheme: light;
-                --bg: #fff; --surface: #fff; --surface-2: #F7F9FB; --border: #D5DBE4; --border-strong: #B7C0CE;
-                --text: #0F172A; --muted: #475569; --faint: #637085; --ink: #1E293B; --on-ink: #fff; --grid: #E9EDF2;
-                --ok-fg: #166534; --ok-bg: #DCFCE7; --ok-s: #15803D; --on-ok-s: #fff;
-                --warn-fg: #92400E; --warn-bg: #FEF3C7; --warn-s: #F59E0B; --on-warn-s: #3B2300;
-                --bad-fg: #991B1B; --bad-bg: #FEE2E2; --bad-s: #DC2626; --on-bad-s: #fff;
-                --info-fg: #1E40AF; --info-bg: #DBEAFE; --info-s: #2563EB; --violet-s: #7C3AED;
+                --bg: #E9EAE7;        --surface: #F8F8F6;   --surface-2: #EFEFEB;
+                --border: #D3D4CE;    --border-strong: #B3B5AC;
+                --text: #1B2430;      --muted: #424B57;     --faint: #5C6470;
+                --ink: #1D3557;       --on-ink: #FFFFFF;    --focus: #1D5FD1;
+                --beam: #F26A1B;      --on-beam: #1B1208;
+                --grid: #DCDDD7;
+                --ok-fg: #1B6B3A;     --ok-bg: #DCEFE1;     --ok-s: #1F7A44;     --on-ok-s: #FFFFFF;
+                --warn-fg: #6E4A00;   --warn-bg: #FFEFB8;   --warn-s: #FFC400;   --on-warn-s: #231A00;
+                --bad-fg: #9B1C1C;    --bad-bg: #F9DEDB;    --bad-s: #C62828;    --on-bad-s: #FFFFFF;
+                --info-fg: #17407A;   --info-bg: #DCE7F5;   --info-s: #1D5FD1;
             }
             body { background: #fff !important; }
             #leaderboard-scroll { max-height: none !important; overflow: visible !important; }
@@ -240,10 +246,12 @@
     </style>
 </head>
 <body>
+<div class="hazard" aria-hidden="true"></div>
 
 <!-- Sprite ikon (SVG, pengganti emoji) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs>
+        <symbol id="i-rack" viewBox="0 0 24 24"><path d="M4 2v20M20 2v20"/><path d="M4 7h16M4 13h16M4 19h16"/><path d="M8 7v-2h3v2M13 13v-2h4v2M7 19v-3h3v3"/></symbol>
         <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></symbol>
         <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></symbol>
         <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
@@ -269,7 +277,7 @@
     <!-- Header -->
     <header class="topbar">
         <div class="brand">
-            <div class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-warehouse"/></svg></div>
+            <div class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-rack"/></svg></div>
             <div style="min-width:0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="eyebrow">Monitoring Operasional Gudang</span>
@@ -318,18 +326,18 @@
         </section>
 
         <!-- KPI -->
-        <section class="kpis" aria-label="Ringkasan">
-            <div class="card kpi">
+        <section class="card kpis" aria-label="Ringkasan">
+            <div class="kpi">
                 <div class="kpi-top"><span class="eyebrow">Total Inspeksi</span></div>
                 <div id="total-inspeksi" class="kpi-val">0</div>
                 <div class="kpi-foot"><span id="label-info-kpi" class="chip chip-muted">Semua Rak</span></div>
             </div>
-            <div class="card kpi">
+            <div class="kpi">
                 <div class="kpi-top"><span class="eyebrow">Inspeksi Terakhir Masuk</span></div>
                 <div id="last-date" class="kpi-val md tone-info">-</div>
                 <div class="kpi-foot"><span id="last-shift" class="chip chip-info">-</span></div>
             </div>
-            <div id="kpi-defects" class="card kpi kpi-link" role="button" tabindex="0" onclick="openSemuaTemuanModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSemuaTemuanModal();}" aria-label="Lihat detail inspeksi bermasalah">
+            <div id="kpi-defects" class="kpi kpi-link" role="button" tabindex="0" onclick="openSemuaTemuanModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSemuaTemuanModal();}" aria-label="Lihat detail inspeksi bermasalah">
                 <div class="kpi-top"><span class="eyebrow">Inspeksi Bermasalah</span><svg class="ic ic-sm no-print" style="color:var(--faint)" aria-hidden="true"><use href="#i-chevron"/></svg></div>
                 <div id="count-all-defects" class="kpi-val tone-bad">0</div>
                 <div class="kpi-foot">
@@ -337,10 +345,34 @@
                     <span id="label-bulan-berjalan" class="chip chip-bad">Periode</span>
                 </div>
             </div>
-            <div class="card kpi">
+            <div class="kpi">
                 <div class="kpi-top"><span class="eyebrow">Status Sinkronisasi</span></div>
                 <div id="sync-time" class="kpi-val sm tone-muted">Belum sinkron</div>
                 <div class="kpi-foot"><span id="rak-count" class="chip chip-muted">0 rak</span></div>
+            </div>
+        </section>
+
+        <!-- Kepatuhan -->
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="h2">Capaian Kepatuhan</h2>
+                    <p id="compliance-sub" class="sub">Persentase rak yang sudah dicek</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="compliance-views" class="seg no-print" role="group" aria-label="Jenis tampilan">
+                        <button type="button" data-view="heat" onclick="setComplianceView('heat')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-grid"/></svg>Denah</button>
+                        <button type="button" data-view="line" onclick="setComplianceView('line')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-line"/></svg>Garis</button>
+                        <button type="button" data-view="bar" onclick="setComplianceView('bar')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-bar"/></svg>Batang</button>
+                    </span>
+                    <span id="compliance-badge" class="chip chip-ok num">0%</span>
+                </div>
+            </div>
+            <div class="card-pad">
+                <p class="sub no-print" style="margin:0 0 8px">Klik titik / batang / kotak untuk melihat detail</p>
+                <div id="compliance-canvas-wrap" class="chart-box" style="height:280px"><canvas id="complianceChart"></canvas></div>
+                <div id="compliance-heat" class="hidden"></div>
+                <div id="compliance-desc" class="sub num" style="text-align:center;margin-top:10px">Menghitung data...</div>
             </div>
         </section>
 
@@ -370,30 +402,6 @@
                 </div>
             </section>
         </div>
-
-        <!-- Kepatuhan -->
-        <section class="card">
-            <div class="card-head">
-                <div>
-                    <h2 class="h2">Capaian Kepatuhan</h2>
-                    <p id="compliance-sub" class="sub">Persentase rak yang sudah dicek</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span id="compliance-views" class="seg no-print" role="group" aria-label="Jenis tampilan">
-                        <button type="button" data-view="line" onclick="setComplianceView('line')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-line"/></svg>Garis</button>
-                        <button type="button" data-view="bar" onclick="setComplianceView('bar')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-bar"/></svg>Batang</button>
-                        <button type="button" data-view="heat" onclick="setComplianceView('heat')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-grid"/></svg>Denah</button>
-                    </span>
-                    <span id="compliance-badge" class="chip chip-ok num">0%</span>
-                </div>
-            </div>
-            <div class="card-pad">
-                <p class="sub no-print" style="margin:0 0 8px">Klik titik / batang / kotak untuk melihat detail</p>
-                <div id="compliance-canvas-wrap" class="chart-box" style="height:280px"><canvas id="complianceChart"></canvas></div>
-                <div id="compliance-heat" class="hidden"></div>
-                <div id="compliance-desc" class="sub num" style="text-align:center;margin-top:10px">Menghitung data...</div>
-            </div>
-        </section>
 
         <!-- Leaderboard -->
         <section class="card" style="overflow:hidden">
@@ -515,7 +523,7 @@
     });
 
     function chartTheme() {
-        Chart.defaults.font.family = "'Fira Sans', system-ui, sans-serif";
+        Chart.defaults.font.family = "'Barlow', system-ui, sans-serif";
         Chart.defaults.font.size = 12;
         Chart.defaults.color = cssv('--muted');
         Chart.defaults.borderColor = cssv('--grid');
@@ -730,14 +738,14 @@
             type: 'bar',
             data: {
                 labels: DEFECTS.map(d => d.label),
-                datasets: [{ label: 'Jumlah Temuan', data: counts, backgroundColor: [cssv('--bad-s'), cssv('--warn-s'), cssv('--info-s'), cssv('--violet-s')], borderRadius: 6, maxBarThickness: 44 }]
+                datasets: [{ label: 'Jumlah Temuan', data: counts, backgroundColor: [cssv('--bad-s'), cssv('--beam'), cssv('--info-s'), cssv('--warn-s')], borderRadius: 6, maxBarThickness: 44 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 onClick: (e, els) => { if (els.length) showDefectDetail(els[0].index); },
                 onHover: (e, els) => { if (e.native) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
                 scales: {
-                    y: { beginAtZero: true, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { stepSize: 1, precision: 0, font: { family: "'Fira Code', monospace", size: 11 } } },
+                    y: { beginAtZero: true, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { stepSize: 1, precision: 0, font: { family: "'Barlow Condensed', sans-serif", size: 13 } } },
                     x: { grid: { display: false }, border: { color: cssv('--border-strong') } }
                 },
                 plugins: { legend: { display: false } }
@@ -760,10 +768,10 @@
 
     const COMPLIANCE_TARGET = 80;
     let complianceCtx = { dates: [], rak: 'ALL' };
-    let complianceView = 'line';
-    try { complianceView = localStorage.getItem('complianceView') || 'line'; } catch (e) {}
+    let complianceView = 'heat';
+    try { complianceView = localStorage.getItem('complianceView') || 'heat'; } catch (e) {}
     if (complianceView === 'denah') complianceView = 'heat';
-    if (!['line', 'bar', 'heat'].includes(complianceView)) complianceView = 'line';
+    if (!['line', 'bar', 'heat'].includes(complianceView)) complianceView = 'heat';
 
     function setComplianceView(v) {
         complianceView = v;
@@ -841,8 +849,8 @@
                 },
                 onHover: (ev, els) => { if (ev.native) ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
                 scales: {
-                    y: { beginAtZero: true, max: 100, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { callback: v => v + '%', stepSize: 25, font: { family: "'Fira Code', monospace", size: 11 } } },
-                    x: { grid: { display: false }, border: { color: cssv('--border-strong') }, ticks: { autoSkip: true, maxRotation: 0, font: { family: "'Fira Code', monospace", size: 10 } } }
+                    y: { beginAtZero: true, max: 100, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { callback: v => v + '%', stepSize: 25, font: { family: "'Barlow Condensed', sans-serif", size: 13 } } },
+                    x: { grid: { display: false }, border: { color: cssv('--border-strong') }, ticks: { autoSkip: true, maxRotation: 0, font: { family: "'Barlow Condensed', sans-serif", size: 10 } } }
                 },
                 plugins: {
                     legend: { display: false },
@@ -901,8 +909,8 @@
         ];
         const clickable = [];
         const blockPcts = { A: [], B: [], C: [], D: [] };
-        const font = "font-family=\"'Fira Sans', sans-serif\"";
-        const mono = "font-family=\"'Fira Code', monospace\"";
+        const font = "font-family=\"'Barlow', sans-serif\"";
+        const mono = "font-family=\"'Barlow Condensed', sans-serif\"";
         let svg = '';
         blocks.forEach(b => {
             svg += `<text x="${b.x}" y="${b.y - 12}" ${font} font-size="13" font-weight="700" fill="${K.muted}">ROW ${b.id}</text>`;
@@ -932,9 +940,9 @@
                     }
                     const idx = name && s ? clickable.push(name) - 1 : -1;
                     svg += `<g${idx >= 0 ? ` class="rk" data-n="${idx}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ', '))}" style="cursor:pointer"` : ''}><title>${esc(tip)}</title>
-                        <rect x="${x}" y="${b.y}" width="${RW}" height="${b.h}" rx="4" fill="${fill}" stroke="${stroke}"${dash}/>
-                        <text x="${x + RW / 2}" y="${b.y + 17}" text-anchor="middle" ${mono} font-size="11" font-weight="600" fill="${txt}">${code}</text>
-                        <text x="${x + RW / 2}" y="${b.y + 33}" text-anchor="middle" ${mono} font-size="10" font-weight="600" fill="${txt}">${pctTxt}</text></g>`;
+                        <rect x="${x}" y="${b.y}" width="${RW}" height="${b.h}" rx="3" fill="${fill}" stroke="${stroke}"${dash}/>${name && s ? [1, 2, 3, 4].map(k => { const yy = b.y + 44 + (b.h - 44) * k / 5; return `<path d="${i === 0 ? `M${x + 1} ${yy}h3` : ''}${i === g.length - 1 ? `M${x + RW - 4} ${yy}h3` : ''}" stroke="${txt}" stroke-opacity=".55" stroke-width="2"/>`; }).join('') : ''}
+                        <text x="${x + RW / 2}" y="${b.y + 17}" text-anchor="middle" ${mono} font-size="13" font-weight="700" fill="${txt}">${code}</text>
+                        <text x="${x + RW / 2}" y="${b.y + 33}" text-anchor="middle" ${mono} font-size="12" font-weight="600" fill="${txt}">${pctTxt}</text></g>`;
                     x += RW + (i < g.length - 1 ? PG : 0);
                 });
                 // nama PIC vertikal; rak berurutan dengan PIC sama berbagi satu nama di tengahnya
@@ -950,7 +958,8 @@
                         if (label.length > maxC) label = label.slice(0, maxC - 1) + '…';
                         const st = stat[nm];
                         const ink = st.ok === false ? K.badFg : st.ok === true ? K.onOk : tone[pctTone(st.pct)][1];
-                        svg += `<text transform="translate(${cx + 4} ${b.y + 44 + (b.h - 44) / 2}) rotate(-90)" text-anchor="middle" ${font} font-size="12" fill="${ink}" style="pointer-events:none">${esc(label)}</text>`;
+                        const bg = st.ok === false ? K.badBg : st.ok === true ? K.ok : tone[pctTone(st.pct)][0];
+                        svg += `<text transform="translate(${cx + 3} ${b.y + 44 + (b.h - 44) / 2}) rotate(-90)" text-anchor="middle" ${font} font-size="13" fill="${ink}" stroke="${bg}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" style="pointer-events:none">${esc(label)}</text>`;
                         if (!blockPcts[b.id].some(o => o.n === nm)) blockPcts[b.id].push({ n: nm, pct: st.pct });
                     }
                     i = j + 1;
