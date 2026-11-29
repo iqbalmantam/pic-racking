@@ -3,233 +3,464 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Dashboard Monitoring & Audit Racking Gudang</title>
-    <!-- Tailwind CSS (play CDN: cukup untuk pemakaian internal) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Terapkan tema tersimpan sebelum render supaya tidak berkedip.
+        try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Chart.js (versi dipin) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
-        .modal-body-scroll { max-height: 60vh; overflow-y: auto; }
+        /* ============ Design tokens (Minimalism & Swiss, dashboard padat) ============ */
+        :root {
+            color-scheme: light;
+            --bg: #F3F5F8;        --surface: #FFFFFF;   --surface-2: #F7F9FB;
+            --border: #E1E6ED;    --border-strong: #C9D1DC;
+            --text: #0F172A;      --muted: #475569;     --faint: #637085;
+            --ink: #1E293B;       --on-ink: #FFFFFF;    --focus: #2563EB;
+            --grid: #E9EDF2;
+            --ok-fg: #166534;     --ok-bg: #DCFCE7;     --ok-s: #15803D;     --on-ok-s: #FFFFFF;
+            --warn-fg: #92400E;   --warn-bg: #FEF3C7;   --warn-s: #F59E0B;   --on-warn-s: #3B2300;
+            --bad-fg: #991B1B;    --bad-bg: #FEE2E2;    --bad-s: #DC2626;    --on-bad-s: #FFFFFF;
+            --info-fg: #1E40AF;   --info-bg: #DBEAFE;   --info-s: #2563EB;
+            --violet-s: #7C3AED;
+            --font-ui: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-num: 'Fira Code', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0B1220;        --surface: #131C2E;   --surface-2: #1A2438;
+            --border: #27324A;    --border-strong: #3A4763;
+            --text: #F1F5F9;      --muted: #A9B6C9;     --faint: #8493AA;
+            --ink: #E2E8F0;       --on-ink: #0F172A;    --focus: #60A5FA;
+            --grid: #222D44;
+            --ok-fg: #86EFAC;     --ok-bg: #12331F;     --ok-s: #22C55E;     --on-ok-s: #052E16;
+            --warn-fg: #FCD34D;   --warn-bg: #3A2A07;   --warn-s: #F59E0B;   --on-warn-s: #2A1B00;
+            --bad-fg: #FCA5A5;    --bad-bg: #3B1416;    --bad-s: #F87171;    --on-bad-s: #2B0A0A;
+            --info-fg: #93C5FD;   --info-bg: #12284A;   --info-s: #60A5FA;
+            --violet-s: #A78BFA;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0B1220;        --surface: #131C2E;   --surface-2: #1A2438;
+                --border: #27324A;    --border-strong: #3A4763;
+                --text: #F1F5F9;      --muted: #A9B6C9;     --faint: #8493AA;
+                --ink: #E2E8F0;       --on-ink: #0F172A;    --focus: #60A5FA;
+                --grid: #222D44;
+                --ok-fg: #86EFAC;     --ok-bg: #12331F;     --ok-s: #22C55E;     --on-ok-s: #052E16;
+                --warn-fg: #FCD34D;   --warn-bg: #3A2A07;   --warn-s: #F59E0B;   --on-warn-s: #2A1B00;
+                --bad-fg: #FCA5A5;    --bad-bg: #3B1416;    --bad-s: #F87171;    --on-bad-s: #2B0A0A;
+                --info-fg: #93C5FD;   --info-bg: #12284A;   --info-s: #60A5FA;
+                --violet-s: #A78BFA;
+            }
+        }
+
+        /* ============ Reset + utilitas kecil (pengganti Tailwind CDN) ============ */
+        *, *::before, *::after { box-sizing: border-box; }
+        body, h1, h2, h3, p, ul { margin: 0; }
+        button, input, select { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        svg, canvas { display: block; }
+        .flex { display: flex; } .flex-wrap { flex-wrap: wrap; } .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-x-3 { column-gap: 12px; } .gap-y-2 { row-gap: 8px; }
+        .mb-3 { margin-bottom: 12px; } .w-full { width: 100%; }
+        .hidden { display: none !important; }
+        @media (min-width: 640px) { .sm\:ml-auto { margin-left: auto; } }
+
+        /* ============ Dasar ============ */
+        html { -webkit-text-size-adjust: 100%; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+        .ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .ic-sm { width: 14px; height: 14px; }
+        :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+        .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+        .stack > * + * { margin-top: 16px; }
+
+        /* ============ Komponen ============ */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+        .card-pad { padding: 16px 20px; }
+        .card-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+        .h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; display: flex; align-items: center; gap: 8px; }
+        .sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
+        .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 500 13px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; white-space: nowrap; }
+        .btn:hover { background: var(--surface-2); border-color: var(--faint); }
+        .btn:disabled { opacity: .6; cursor: progress; }
+        .btn-primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+        .btn-primary:hover { background: var(--ink); border-color: var(--ink); filter: brightness(1.12); }
+        .btn-icon { width: 36px; padding: 0; }
+        .spin .ic { animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .field { min-height: 36px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; font: 500 13px/1 var(--font-ui); }
+        select.field { padding-right: 28px; max-width: 100%; }
+        .field-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+
+        .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+        .seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); font: 500 12px/1 var(--font-ui); cursor: pointer; transition: background-color .18s, color .18s; white-space: nowrap; }
+        .seg button:hover { color: var(--text); }
+        .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+        .chip-ok { background: var(--ok-bg); color: var(--ok-fg); }
+        .chip-warn { background: var(--warn-bg); color: var(--warn-fg); }
+        .chip-bad { background: var(--bad-bg); color: var(--bad-fg); }
+        .chip-info { background: var(--info-bg); color: var(--info-fg); }
+        .chip-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+        .chip-load .dot { animation: pulse 1.2s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .25; } }
+
+        .msg { display: none; margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; border: 1px solid transparent; }
+        .msg.show { display: block; }
+        .msg-info { background: var(--info-bg); color: var(--info-fg); }
+        .msg-ok { background: var(--ok-bg); color: var(--ok-fg); }
+        .msg-err { background: var(--bad-bg); color: var(--bad-fg); }
+
+        /* ============ Header ============ */
+        .topbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .brand-mark { width: 44px; height: 44px; border-radius: 10px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; flex: none; }
+        .brand-mark .ic { width: 22px; height: 22px; }
+        h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        .toolbar { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; padding: 14px 20px; }
+        .toolbar .grp { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .toolbar .grp.grow { flex: 1 1 260px; }
+        .toolbar .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+        /* ============ KPI ============ */
+        .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        @media (min-width: 1024px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .kpi { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+        .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .kpi-val { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+        .kpi-val.md { font-size: 20px; line-height: 1.2; }
+        .kpi-val.sm { font-size: 14px; line-height: 1.4; font-weight: 500; }
+        .kpi-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+        .kpi-note { font-size: 12px; color: var(--faint); }
+        .kpi-link { cursor: pointer; transition: border-color .18s, background-color .18s; text-align: left; }
+        .kpi-link:hover { border-color: var(--bad-s); background: var(--surface-2); }
+        .kpi-link.alert { box-shadow: inset 3px 0 0 var(--bad-s); }
+        .tone-ok { color: var(--ok-fg); } .tone-bad { color: var(--bad-fg); } .tone-info { color: var(--info-fg); } .tone-muted { color: var(--muted); }
+
+        /* ============ Grid konten ============ */
+        .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+        @media (min-width: 1024px) { .split { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+        .chart-box { position: relative; width: 100%; }
+        .scroll-y { max-height: 320px; overflow-y: auto; }
+
+        .unchecked { display: flex; flex-direction: column; gap: 6px; list-style: none; padding: 0; margin: 0; }
+        .unchecked li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 13px; font-weight: 500; }
+        .unchecked .ic { color: var(--bad-s); }
+        .state { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+        .state-ok { background: var(--ok-bg); color: var(--ok-fg); }
+        .state-empty { color: var(--faint); justify-content: center; padding: 24px 12px; }
+
+        /* ============ Tabel ============ */
+        .tbl-wrap { overflow-x: auto; }
+        table.tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+        .tbl th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); background: var(--surface-2); padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+        .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .tbl tbody tr:last-child td { border-bottom: 0; }
+        .tbl th:first-child, .tbl td:first-child { padding-left: 20px; }
+        .tbl th:last-child, .tbl td:last-child { padding-right: 20px; }
+        .tbl .c { text-align: center; }
+        .tbl tbody tr { transition: background-color .15s; }
+        .tbl tbody tr:hover { background: var(--surface-2); }
+        .tbl tr.row-link { cursor: pointer; }
+        .tbl .rak { font-weight: 600; font-size: 13px; }
+        .flag { display: inline-flex; align-items: center; gap: 5px; color: var(--bad-fg); font-weight: 600; }
+        #leaderboard-scroll { max-height: 440px; overflow: auto; }
+        #leaderboard-scroll thead th, .modal-scroll thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--border); }
+        .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 600 12px/1 var(--font-num); }
+        .rank.r1 { background: #F5C84B; color: #3B2A00; }
+        .rank.r2 { background: #CBD5E1; color: #1E293B; }
+        .rank.r3 { background: #E0A878; color: #3A1D08; }
+        .rank.rn { color: var(--faint); background: transparent; }
+        .meter { height: 5px; border-radius: 99px; background: var(--grid); overflow: hidden; margin-top: 6px; min-width: 120px; }
+        .meter > i { display: block; height: 100%; border-radius: inherit; }
+
+        /* ============ Modal ============ */
+        .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 13, 24, .55); backdrop-filter: blur(3px); }
+        .modal.open { display: flex; }
+        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 760px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+        .modal-box.wide { max-width: 1040px; }
+        .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+        .modal-scroll { overflow: auto; flex: 1; }
+        .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; background: var(--surface-2); }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--muted); }
+        .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
         .print-only { display: none; }
-        #leaderboard-scroll thead th { position: sticky; top: 0; background: #f8fafc; z-index: 1; box-shadow: 0 1px 0 #e2e8f0; }
+
+        @media (pointer: coarse) {
+            .btn, .field, .seg button { min-height: 44px; }
+            .btn-icon { width: 44px; }
+        }
+        @media (max-width: 640px) {
+            .wrap { padding: 12px 12px 40px; }
+            h1 { font-size: 19px; }
+            .card-pad, .toolbar, .kpi, .card-head { padding-left: 14px; padding-right: 14px; }
+            .actions .btn .lbl { display: none; }
+            .actions .btn { padding: 0 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        /* ============ Cetak: selalu tema terang ============ */
         @media print {
+            :root:root:root {
+                color-scheme: light;
+                --bg: #fff; --surface: #fff; --surface-2: #F7F9FB; --border: #D5DBE4; --border-strong: #B7C0CE;
+                --text: #0F172A; --muted: #475569; --faint: #637085; --ink: #1E293B; --on-ink: #fff; --grid: #E9EDF2;
+                --ok-fg: #166534; --ok-bg: #DCFCE7; --ok-s: #15803D; --on-ok-s: #fff;
+                --warn-fg: #92400E; --warn-bg: #FEF3C7; --warn-s: #F59E0B; --on-warn-s: #3B2300;
+                --bad-fg: #991B1B; --bad-bg: #FEE2E2; --bad-s: #DC2626; --on-bad-s: #fff;
+                --info-fg: #1E40AF; --info-bg: #DBEAFE; --info-s: #2563EB; --violet-s: #7C3AED;
+            }
+            body { background: #fff !important; }
             #leaderboard-scroll { max-height: none !important; overflow: visible !important; }
-            body { background: white !important; }
-            .no-print, #modal { display: none !important; }
+            .no-print, .modal { display: none !important; }
             .print-only { display: block !important; }
-            .max-w-7xl { max-width: 100% !important; padding: 0 !important; }
-            div { box-shadow: none !important; }
+            .wrap { max-width: 100%; padding: 0; }
+            .card { break-inside: avoid; }
         }
     </style>
 </head>
-<body class="bg-slate-50 font-sans antialiased text-slate-800">
+<body>
 
-<div class="max-w-7xl mx-auto px-4 py-8">
+<!-- Sprite ikon (SVG, pengganti emoji) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+        <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+        <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+        <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    </defs>
+</svg>
+
+<div class="wrap">
 
     <!-- Banner pesan (loading / sukses / error) -->
-    <div id="msg" class="no-print hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium" role="status"></div>
+    <div id="msg" class="msg no-print" role="status"></div>
 
     <!-- Header -->
-    <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-100 gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="bg-blue-50 text-blue-600 border border-blue-100 text-xs font-semibold px-2.5 py-0.5 rounded-full">Monitoring Operasional Gudang</span>
-                <span id="sync-badge" class="bg-slate-100 text-slate-500 text-xs font-medium px-2 py-0.5 rounded-full">⏳ Memuat…</span>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-warehouse"/></svg></div>
+            <div style="min-width:0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="eyebrow">Monitoring Operasional Gudang</span>
+                    <span id="sync-badge" class="chip chip-muted chip-load"><span class="dot"></span>Memuat…</span>
+                </div>
+                <h1>Dashboard Monitoring Racking</h1>
+                <p class="sub" style="margin-top:2px">Tampilan: <span id="pic-name" style="font-weight:600;color:var(--text)">Semua rak · summary keseluruhan</span></p>
+                <p id="print-range" class="print-only sub"></p>
             </div>
-            <h1 class="text-2xl font-bold text-slate-900 mt-1">Dashboard Monitoring Racking</h1>
-            <p class="text-sm text-slate-500">Status Tampilan: <span id="pic-name" class="font-semibold text-blue-600">🌐 Summary Keseluruhan Gudang</span></p>
-            <p id="print-range" class="print-only text-xs text-slate-600 mt-1"></p>
         </div>
-
-        <div class="flex flex-col md:flex-row items-start md:items-center gap-3 w-full md:w-auto">
-            <div class="flex items-center gap-2 no-print flex-wrap">
-                <button onclick="syncData()" id="sync-btn" title="Muat ulang data terbaru (data diperbarui otomatis tiap 15 menit)" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm transition">🔄 Sinkronkan Data</button>
-                <button onclick="exportToCSV()" title="Unduh data sesuai filter aktif (CSV, bisa dibuka di Excel)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm transition">📥 Unduh CSV</button>
-                <button onclick="window.print()" title="Cetak / Simpan PDF" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm transition">🖨️ Cetak PDF</button>
-            </div>
-            <div class="w-full md:w-auto flex flex-col gap-1 no-print">
-                <label for="rakSelect" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pilih Rak & PIC:</label>
-                <select id="rakSelect" onchange="refresh()" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-4 py-2.5 focus:outline-blue-500 shadow-sm"></select>
-            </div>
+        <div class="actions no-print">
+            <button onclick="syncData()" id="sync-btn" title="Muat ulang data terbaru (data diperbarui otomatis tiap 15 menit)" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span class="lbl">Sinkronkan Data</span></button>
+            <button onclick="exportToCSV()" title="Unduh data sesuai filter aktif (CSV, bisa dibuka di Excel)" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Unduh CSV</span></button>
+            <button onclick="window.print()" title="Cetak / Simpan PDF" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg><span class="lbl">Cetak PDF</span></button>
+            <button id="theme-btn" onclick="toggleTheme()" class="btn btn-icon" aria-label="Ganti tema terang/gelap" title="Ganti tema">
+                <svg class="ic" id="theme-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+                <svg class="ic" id="theme-sun" aria-hidden="true" style="display:none"><use href="#i-sun"/></svg>
+            </button>
         </div>
     </header>
 
-    <!-- KPI -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Inspeksi</p>
-            <div class="flex items-baseline justify-between mt-2">
-                <h3 id="total-inspeksi" class="text-3xl font-extrabold text-slate-900">0</h3>
-                <span id="label-info-kpi" class="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded">Semua Rak</span>
-            </div>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Inspeksi Terakhir Masuk</p>
-            <div class="flex items-baseline justify-between mt-2">
-                <h3 id="last-date" class="text-lg font-bold text-blue-600">-</h3>
-                <span id="last-shift" class="text-xs font-medium bg-blue-50 text-blue-700 px-2 py-0.5 rounded">-</span>
-            </div>
-        </div>
-        <div onclick="openSemuaTemuanModal()" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 cursor-pointer hover:border-red-300 hover:shadow-md transition group flex flex-col justify-between">
-            <div class="flex justify-between items-center">
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider group-hover:text-red-600 transition">Inspeksi Bermasalah</p>
-                <span class="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded font-bold no-print">Klik Detail</span>
-            </div>
-            <div class="flex items-baseline justify-between mt-2">
-                <h3 id="count-all-defects" class="text-3xl font-extrabold text-red-600">0</h3>
-                <span id="label-bulan-berjalan" class="text-xs text-red-600/80 font-medium">Periode</span>
-            </div>
-            <p id="count-temuan-total" class="text-[11px] text-slate-400 mt-1">0 temuan pada grafik</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Status Sinkronisasi</p>
-            <div class="flex items-baseline justify-between mt-2">
-                <h3 id="sync-time" class="text-sm font-bold text-slate-500">Belum sinkron</h3>
-                <span id="rak-count" class="text-xs text-slate-500 bg-slate-50 px-2 py-0.5 rounded">0 rak</span>
-            </div>
-        </div>
-    </div>
+    <main class="stack">
 
-    <!-- Filter tanggal -->
-    <div class="no-print bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6 flex flex-col lg:flex-row items-center justify-between gap-4">
-        <div>
-            <h3 class="font-bold text-slate-800 text-sm">Filter Data Berdasarkan Tanggal</h3>
-            <p class="text-xs text-slate-500">Pilih rentang waktu untuk grafik dan analisis</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="setQuickDate('7days')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition">7 Hari Terakhir</button>
-            <button onclick="setQuickDate('thisMonth')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition">Bulan Ini</button>
-            <button onclick="resetDateFilter()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition">Semua Data</button>
-            <div class="h-6 w-[1px] bg-slate-200 mx-1 hidden sm:block"></div>
-            <div class="flex items-center gap-1.5">
-                <input type="date" id="startDate" onchange="refresh()" aria-label="Tanggal mulai" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 focus:outline-blue-500">
-                <span class="text-xs text-slate-400">s/d</span>
-                <input type="date" id="endDate" onchange="refresh()" aria-label="Tanggal akhir" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 focus:outline-blue-500">
+        <!-- Filter -->
+        <section class="card toolbar no-print" aria-label="Filter data">
+            <div class="grp grow">
+                <label for="rakSelect" class="field-label">Rak &amp; PIC</label>
+                <select id="rakSelect" onchange="refresh()" class="field"></select>
             </div>
-        </div>
-    </div>
-
-    <!-- Grid Grafik (Komparasi Temuan & Grafik Persentase Bulan Berjalan) -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <!-- Grafik Temuan (2 Kolom) -->
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-3 flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-start mb-1">
-                    <h2 class="text-base font-bold text-slate-800">Komparasi Jenis Temuan Masalah</h2>
-                    <span class="no-print text-[10px] bg-blue-50 text-blue-600 font-semibold px-2 py-0.5 rounded">Klik Batang Grafik untuk Detail</span>
+            <div class="grp">
+                <span class="field-label">Rentang cepat</span>
+                <div class="seg" role="group" aria-label="Rentang cepat">
+                    <button type="button" onclick="setQuickDate('7days')">7 Hari Terakhir</button>
+                    <button type="button" onclick="setQuickDate('thisMonth')">Bulan Ini</button>
+                    <button type="button" onclick="resetDateFilter()">Semua Data</button>
                 </div>
-                <p class="text-xs text-slate-400 mb-4">Akumulasi ketidaksesuaian standar pada rak & rentang tanggal terpilih</p>
             </div>
-            <div class="relative h-64 w-full"><canvas id="defectChart"></canvas></div>
+            <div class="grp">
+                <span class="field-label">Tanggal</span>
+                <div class="row">
+                    <input type="date" id="startDate" onchange="refresh()" aria-label="Tanggal mulai" class="field">
+                    <span class="sub" style="margin:0">s/d</span>
+                    <input type="date" id="endDate" onchange="refresh()" aria-label="Tanggal akhir" class="field">
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI -->
+        <section class="kpis" aria-label="Ringkasan">
+            <div class="card kpi">
+                <div class="kpi-top"><span class="eyebrow">Total Inspeksi</span></div>
+                <div id="total-inspeksi" class="kpi-val">0</div>
+                <div class="kpi-foot"><span id="label-info-kpi" class="chip chip-muted">Semua Rak</span></div>
+            </div>
+            <div class="card kpi">
+                <div class="kpi-top"><span class="eyebrow">Inspeksi Terakhir Masuk</span></div>
+                <div id="last-date" class="kpi-val md tone-info">-</div>
+                <div class="kpi-foot"><span id="last-shift" class="chip chip-info">-</span></div>
+            </div>
+            <div id="kpi-defects" class="card kpi kpi-link" role="button" tabindex="0" onclick="openSemuaTemuanModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSemuaTemuanModal();}" aria-label="Lihat detail inspeksi bermasalah">
+                <div class="kpi-top"><span class="eyebrow">Inspeksi Bermasalah</span><svg class="ic ic-sm no-print" style="color:var(--faint)" aria-hidden="true"><use href="#i-chevron"/></svg></div>
+                <div id="count-all-defects" class="kpi-val tone-bad">0</div>
+                <div class="kpi-foot">
+                    <span id="count-temuan-total" class="kpi-note">0 temuan pada grafik</span>
+                    <span id="label-bulan-berjalan" class="chip chip-bad">Periode</span>
+                </div>
+            </div>
+            <div class="card kpi">
+                <div class="kpi-top"><span class="eyebrow">Status Sinkronisasi</span></div>
+                <div id="sync-time" class="kpi-val sm tone-muted">Belum sinkron</div>
+                <div class="kpi-foot"><span id="rak-count" class="chip chip-muted">0 rak</span></div>
+            </div>
+        </section>
+
+        <!-- Temuan + Rak belum dicek -->
+        <div class="split">
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="h2">Komparasi Jenis Temuan Masalah</h2>
+                        <p class="sub">Akumulasi ketidaksesuaian standar pada rak &amp; rentang tanggal terpilih</p>
+                    </div>
+                    <span class="chip chip-muted no-print">Klik batang untuk detail</span>
+                </div>
+                <div class="card-pad"><div class="chart-box" style="height:260px"><canvas id="defectChart"></canvas></div></div>
+            </section>
+
+            <section class="card" style="display:flex;flex-direction:column">
+                <div class="card-head">
+                    <div>
+                        <h2 class="h2">Rak Belum Dicek</h2>
+                        <p class="sub">Rak tanpa laporan pada tanggal terpilih</p>
+                    </div>
+                    <input type="date" id="checkDate" onchange="checkUncheckedRaks()" aria-label="Tanggal pengecekan" class="field">
+                </div>
+                <div class="card-pad scroll-y" style="flex:1">
+                    <div id="unchecked-list"><div class="state state-empty">Memuat status pemeriksaan…</div></div>
+                </div>
+            </section>
         </div>
 
-        <!-- Grafik Kepatuhan (lebar penuh): Garis / Batang / Heatmap -->
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-3 flex flex-col justify-between">
-            <div>
-                <div class="flex flex-wrap justify-between items-start gap-2 mb-1">
-                    <h2 class="text-base font-bold text-slate-800">Capaian Kepatuhan</h2>
-                    <span class="flex flex-wrap items-center gap-2">
-                        <span id="compliance-views" class="no-print inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
-                            <button type="button" data-view="line" onclick="setComplianceView('line')" class="px-3 py-1 rounded-md">📈 Garis</button>
-                            <button type="button" data-view="bar" onclick="setComplianceView('bar')" class="px-3 py-1 rounded-md">📊 Batang</button>
-                            <button type="button" data-view="heat" onclick="setComplianceView('heat')" class="px-3 py-1 rounded-md">🗺️ Heatmap</button>
-                        </span>
-                        <span id="compliance-badge" class="text-[10px] bg-emerald-50 text-emerald-600 font-bold px-2 py-0.5 rounded">0%</span>
+        <!-- Kepatuhan -->
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="h2">Capaian Kepatuhan</h2>
+                    <p id="compliance-sub" class="sub">Persentase rak yang sudah dicek</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="compliance-views" class="seg no-print" role="group" aria-label="Jenis tampilan">
+                        <button type="button" data-view="line" onclick="setComplianceView('line')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-line"/></svg>Garis</button>
+                        <button type="button" data-view="bar" onclick="setComplianceView('bar')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-bar"/></svg>Batang</button>
+                        <button type="button" data-view="heat" onclick="setComplianceView('heat')"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-grid"/></svg>Denah</button>
                     </span>
+                    <span id="compliance-badge" class="chip chip-ok num">0%</span>
                 </div>
-                <p id="compliance-sub" class="text-xs text-slate-400 mb-1">Persentase rak yang sudah dicek</p>
-                <p class="no-print text-[10px] text-blue-600 font-semibold mb-2">Klik titik / batang / kotak untuk melihat detail</p>
             </div>
-            <div id="compliance-canvas-wrap" class="relative h-72 w-full my-2">
-                <canvas id="complianceChart"></canvas>
+            <div class="card-pad">
+                <p class="sub no-print" style="margin:0 0 8px">Klik titik / batang / kotak untuk melihat detail</p>
+                <div id="compliance-canvas-wrap" class="chart-box" style="height:280px"><canvas id="complianceChart"></canvas></div>
+                <div id="compliance-heat" class="hidden"></div>
+                <div id="compliance-desc" class="sub num" style="text-align:center;margin-top:10px">Menghitung data...</div>
             </div>
-            <div id="compliance-heat" class="hidden my-2"></div>
-            <div id="compliance-desc" class="text-center text-xs text-slate-500 font-medium mt-1">Menghitung data...</div>
-        </div>
-    </div>
+        </section>
 
-    <!-- Rak belum dicek -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-8 flex flex-col">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-            <div>
-                <h2 class="text-base font-bold text-slate-800">Summary: Rak Belum Dicek</h2>
-                <p class="text-xs text-slate-500">Daftar rak yang belum ada laporan pada tanggal tertentu</p>
+        <!-- Leaderboard -->
+        <section class="card" style="overflow:hidden">
+            <div class="card-head">
+                <div style="max-width:880px">
+                    <h2 class="h2"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboard Kepatuhan PIC</h2>
+                    <p class="sub">Klik baris PIC untuk melihat riwayat laporannya. Keaktifan = hari kerja (Senin–Sabtu) yang sudah ada laporan ÷ total hari kerja pada rentang terpilih. Urutan: hari terlapor terbanyak, lalu jumlah laporan.</p>
+                </div>
+                <span id="leaderboard-summary" class="chip chip-muted" style="display:none"></span>
             </div>
-            <input type="date" id="checkDate" onchange="checkUncheckedRaks()" aria-label="Tanggal pengecekan" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 focus:outline-blue-500 font-semibold">
-        </div>
-        <div id="unchecked-list" class="border border-slate-100 rounded-xl p-4 bg-slate-50/50 text-sm text-slate-600 w-full">
-            <p class="text-center text-slate-400 italic py-4">Memuat status pemeriksaan...</p>
-        </div>
-    </div>
-
-    <!-- Leaderboard -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-8">
-        <div class="p-6 border-b border-slate-100">
-            <h2 class="text-base font-bold text-slate-800">🏆 Leaderboard Kepatuhan PIC (Audit Compliance)</h2>
-            <p class="text-xs text-slate-500">Klik baris PIC untuk melihat riwayat laporannya. Keaktifan = jumlah hari kerja (Senin–Sabtu) yang sudah ada laporan ÷ total hari kerja pada rentang terpilih. Urutan: hari terlapor terbanyak, lalu jumlah laporan.</p>
-            <p id="leaderboard-summary" class="text-xs font-semibold text-red-600 mt-1"></p>
-        </div>
-        <div id="leaderboard-scroll" class="overflow-auto max-h-[420px]">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
-                        <th class="p-4 pl-6 font-semibold w-24 text-center">Rank</th>
-                        <th class="p-4 font-semibold">Rak / PIC</th>
-                        <th class="p-4 font-semibold text-center">Total Laporan Dikirim</th>
-                        <th class="p-4 font-semibold pr-6 text-center">Status Keaktifan</th>
-                    </tr>
-                </thead>
-                <tbody id="leaderboard-body" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Riwayat terbaru -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-            <div>
-                <h2 class="text-base font-bold text-slate-800">Riwayat Inspeksi Terbaru</h2>
-                <p class="text-xs text-slate-500">Menampilkan 5 laporan pemeriksaan terbaru</p>
+            <div id="leaderboard-scroll">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th class="c" style="width:80px">Rank</th>
+                            <th>Rak / PIC</th>
+                            <th class="c">Total Laporan</th>
+                            <th>Status Keaktifan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
             </div>
-            <button onclick="openSemuaRiwayatModal()" class="no-print bg-blue-600 hover:bg-blue-700 text-white text-xs px-4 py-2 rounded-lg shadow-sm transition font-medium">Tampilkan Semua Data</button>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
-                        <th class="p-3 font-semibold">Rak / PIC</th>
-                        <th class="p-3 font-semibold">Tanggal</th>
-                        <th class="p-3 font-semibold">Shift</th>
-                        <th class="p-3 font-semibold text-center">Pallet Rusak</th>
-                        <th class="p-3 font-semibold text-center">Segel Baik</th>
-                        <th class="p-3 font-semibold text-center">Produk Penyok</th>
-                        <th class="p-3 font-semibold text-center">Label Baik</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
-            </table>
-        </div>
-    </div>
+        </section>
+
+        <!-- Riwayat terbaru -->
+        <section class="card" style="overflow:hidden">
+            <div class="card-head" style="align-items:center">
+                <div>
+                    <h2 class="h2">Riwayat Inspeksi Terbaru</h2>
+                    <p class="sub">Menampilkan 5 laporan pemeriksaan terbaru</p>
+                </div>
+                <button onclick="openSemuaRiwayatModal()" class="btn no-print">Tampilkan Semua Data</button>
+            </div>
+            <div class="tbl-wrap">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>Rak / PIC</th><th>Tanggal</th><th>Shift</th>
+                            <th class="c">Pallet Rusak</th><th class="c">Segel Baik</th><th class="c">Produk Penyok</th><th class="c">Label Baik</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </div>
 
 <!-- MODAL UMUM -->
-<div id="modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-box" class="bg-white rounded-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-box" class="modal-box">
+        <div class="modal-head">
             <div>
-                <h3 id="modal-title" class="text-base font-bold text-slate-900"></h3>
-                <p id="modal-sub" class="text-xs text-slate-500"></p>
+                <h3 id="modal-title" class="h2"></h3>
+                <p id="modal-sub" class="sub"></p>
             </div>
-            <button onclick="closeModal()" aria-label="Tutup" class="text-slate-400 hover:text-slate-600 font-bold text-xl px-2">&times;</button>
+            <button onclick="closeModal()" aria-label="Tutup" class="btn btn-icon" style="border-color:transparent"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <div class="overflow-y-auto flex-1 modal-body-scroll">
-            <table class="w-full text-left border-collapse">
-                <thead class="sticky top-0 bg-white shadow-sm"><tr id="modal-head" class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider"></tr></thead>
-                <tbody id="modal-body" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+        <div class="modal-scroll">
+            <table class="tbl">
+                <thead><tr id="modal-head"></tr></thead>
+                <tbody id="modal-body"></tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
-            <button id="modal-close" onclick="closeModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-5 py-2 rounded-lg font-medium">Tutup</button>
+        <div class="modal-foot">
+            <button id="modal-close" onclick="closeModal()" class="btn btn-primary">Tutup</button>
         </div>
     </div>
 </div>
@@ -246,6 +477,50 @@
     const toYMD = d => ymdFmt.format(d);
     const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const hhmm = d => d.toLocaleTimeString('id-ID', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+    const ic = (name, cls = '') => `<svg class="ic ic-sm ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+    // ===== Tema (terang / gelap) =====
+    const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const isDark = () => {
+        const t = document.documentElement.getAttribute('data-theme');
+        return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    };
+    function syncThemeIcon() {
+        $('theme-moon').style.display = isDark() ? 'none' : '';
+        $('theme-sun').style.display = isDark() ? '' : 'none';
+    }
+    function toggleTheme() {
+        const next = isDark() ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        syncThemeIcon();
+        refresh();
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { syncThemeIcon(); refresh(); });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Cetak: paksa tema terang agar grafik terbaca di kertas.
+    let themeBeforePrint = null;
+    window.addEventListener('beforeprint', () => {
+        themeBeforePrint = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', 'light');
+        Chart.defaults.animation = false;
+        refresh();
+    });
+    window.addEventListener('afterprint', () => {
+        if (themeBeforePrint) document.documentElement.setAttribute('data-theme', themeBeforePrint);
+        else document.documentElement.removeAttribute('data-theme');
+        Chart.defaults.animation = reducedMotion ? false : { duration: 350 };
+        refresh();
+    });
+
+    function chartTheme() {
+        Chart.defaults.font.family = "'Fira Sans', system-ui, sans-serif";
+        Chart.defaults.font.size = 12;
+        Chart.defaults.color = cssv('--muted');
+        Chart.defaults.borderColor = cssv('--grid');
+        Chart.defaults.animation = reducedMotion ? false : { duration: 350 };
+    }
 
     function normalizeDate(raw) {
         if (raw == null || raw === '') return null;
@@ -288,18 +563,19 @@
     let msgTimer;
     function showMsg(text, type = 'info', auto = true) {
         const el = $('msg');
-        const cls = { info: 'bg-blue-50 text-blue-700', ok: 'bg-emerald-50 text-emerald-700', err: 'bg-red-50 text-red-700' }[type];
-        el.className = `no-print mb-4 px-4 py-3 rounded-xl text-sm font-medium ${cls}`;
+        el.className = `msg show msg-${type} no-print`;
         el.textContent = text;
         clearTimeout(msgTimer);
-        if (auto) msgTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+        if (auto) msgTimer = setTimeout(() => el.classList.remove('show'), 4000);
     }
-    const hideMsg = () => $('msg').classList.add('hidden');
+    const hideMsg = () => $('msg').classList.remove('show');
 
-    function setBadge(text, cls) {
+    // tone: ok | err | muted | load
+    function setBadge(text, tone) {
         const b = $('sync-badge');
-        b.textContent = text;
-        b.className = `text-xs font-medium px-2 py-0.5 rounded-full ${cls}`;
+        const map = { ok: 'chip-ok', err: 'chip-bad', muted: 'chip-muted', load: 'chip-muted chip-load' };
+        b.className = 'chip ' + (map[tone] || 'chip-muted');
+        b.innerHTML = `<span class="dot"></span>${esc(text)}`;
     }
 
     async function fetchData(sync) {
@@ -332,13 +608,14 @@
 
         const select = $('rakSelect');
         const current = select.value;
-        select.innerHTML = '<option value="ALL">🌐 SEMUA RAK (SUMMARY KESELURUHAN)</option>' +
+        select.innerHTML = '<option value="ALL">Semua rak (summary keseluruhan)</option>' +
             rakNames.map(n => `<option value="${esc(n)}">${esc(rakLabel(n))}</option>`).join('');
         select.value = rakNames.includes(current) ? current : 'ALL';
 
         $('sync-time').textContent = 'Terakhir sinkron: ' + hhmm(new Date());
-        $('sync-time').className = 'text-sm font-bold text-emerald-600';$('rak-count').textContent = rakNames.length + ' rak';
-        setBadge('✔ Sinkron ' + hhmm(new Date()), 'bg-emerald-50 text-emerald-600');
+        $('sync-time').className = 'kpi-val sm tone-ok';
+        $('rak-count').textContent = rakNames.length + ' rak';
+        setBadge('Sinkron ' + hhmm(new Date()), 'ok');
     }
 
     async function loadInitial() {
@@ -348,7 +625,7 @@
             hideMsg();
         } catch (err) {
             console.error('Gagal mengambil data dari GAS:', err);
-            setBadge('⚠ Gagal memuat', 'bg-red-50 text-red-600');
+            setBadge('Gagal memuat', 'err');
             showMsg('Gagal memuat data Master Database (' + err.message + ').', 'err', false);
         }
         refresh();
@@ -357,10 +634,9 @@
 
     async function syncData() {
         const btn = $('sync-btn');
-        const original = btn.innerHTML;
-        btn.innerHTML = '⏳ Menyelaraskan...';
+        btn.classList.add('spin');
         btn.disabled = true;
-        setBadge('⏳ Sinkronisasi…', 'bg-slate-100 text-slate-500');
+        setBadge('Sinkronisasi…', 'load');
         try {
             const data = await fetchData(true);
             processMasterData(data);
@@ -369,10 +645,10 @@
             showMsg(rows.length ? 'Berhasil! Data & daftar PIC telah disinkronkan.' : 'Sinkronisasi selesai, namun data kosong.', rows.length ? 'ok' : 'info');
         } catch (err) {
             console.error('Gagal sinkronisasi:', err);
-            setBadge('⚠ Sinkron gagal', 'bg-red-50 text-red-600');
+            setBadge('Sinkron gagal', 'err');
             showMsg('Gagal melakukan sinkronisasi data (' + err.message + ').', 'err');
         } finally {
-            btn.innerHTML = original;
+            btn.classList.remove('spin');
             btn.disabled = false;
         }
     }
@@ -399,24 +675,26 @@
             .sort((a, b) => (b[0].ymd || '').localeCompare(a[0].ymd || '') || b[1] - a[1])
             .map(x => x[0]);
     }
-    const flagTd = (v, bad, extra = 'p-3') => `<td class="${extra} text-center ${bad ? 'text-red-600 font-semibold' : ''}">${esc(disp(v))}</td>`;
+    const flagTd = (v, bad) => `<td class="c">${bad ? `<span class="flag">${ic('alert')}${esc(disp(v))}</span>` : esc(disp(v))}</td>`;
     function histRow(r, showRak = true) {
-        return `<tr class="hover:bg-slate-50 transition">
-            ${showRak ? `<td class="p-3 pl-6 font-semibold text-xs text-slate-700">${esc(rakLabel(r.rak))}</td>` : ''}
-            <td class="p-3 ${showRak ? '' : 'pl-6 '}font-medium whitespace-nowrap">${esc(r.ymd || disp(r.tanggal))}</td>
-            <td class="p-3"><span class="bg-slate-100 text-slate-800 text-xs px-2.5 py-1 rounded-md font-medium">${esc(disp(r.shift))}</span></td>
+        return `<tr>
+            ${showRak ? `<td class="rak">${esc(rakLabel(r.rak))}</td>` : ''}
+            <td class="num" style="white-space:nowrap">${esc(r.ymd || disp(r.tanggal))}</td>
+            <td><span class="chip chip-muted">${esc(disp(r.shift))}</span></td>
             ${flagTd(r.pallet, DEFECTS[0].test(r))}${flagTd(r.segel, DEFECTS[1].test(r))}${flagTd(r.penyok, DEFECTS[2].test(r))}${flagTd(r.label, DEFECTS[3].test(r))}
         </tr>`;
     }
-    const emptyRow = (cols, msg) => `<tr><td colspan="${cols}" class="p-6 text-center text-slate-400">${msg}</td></tr>`;
+    const emptyRow = (cols, msg) => `<tr><td colspan="${cols}" class="c" style="padding:28px 12px;color:var(--faint)">${msg}</td></tr>`;
 
     function refresh() {
+        chartTheme();
         const { rak, start, end } = getFilters();
         const scoped = rows.filter(r => rak === 'ALL' || r.rak === rak);
         const ranged = scoped.filter(r => inRange(r, start, end));
 
-        $('pic-name').textContent = rak === 'ALL' ? '🌐 Summary Keseluruhan Gudang' : (picByRak[rak] || rak);
-        $('label-info-kpi').textContent = rak === 'ALL' ? 'Semua Rak' : rak;$('print-range').textContent = `Rak: ${rak === 'ALL' ? 'Semua' : rakLabel(rak)} | Periode: ${start || 'awal'} s/d ${end || 'sekarang'}`;
+        $('pic-name').textContent = rak === 'ALL' ? 'Semua rak · summary keseluruhan' : (picByRak[rak] || rak);
+        $('label-info-kpi').textContent = rak === 'ALL' ? 'Semua Rak' : rak;
+        $('print-range').textContent = `Rak: ${rak === 'ALL' ? 'Semua' : rakLabel(rak)} | Periode: ${start || 'awal'} s/d ${end || 'sekarang'}`;
 
         $('total-inspeksi').textContent = scoped.length;
         const latest = sortDesc(scoped)[0];
@@ -435,7 +713,8 @@
         const defects = ranged.map(r => ({ r, issues: issuesOf(r) })).filter(x => x.issues.length);
         state = { ranged, defects, scoped };
         $('count-all-defects').textContent = defects.length;
-        $('count-temuan-total').textContent = `${counts.reduce((a, b) => a + b, 0)} temuan pada grafik (1 inspeksi bisa >1 temuan)`;
+        $('kpi-defects').classList.toggle('alert', defects.length > 0);
+        $('count-temuan-total').textContent = `${counts.reduce((a, b) => a + b, 0)} temuan (1 inspeksi bisa >1)`;
 
         renderChart(counts);
         renderComplianceChart(start, end, rak);
@@ -446,18 +725,21 @@
     }
 
     function renderChart(counts) {
-        if (chart) { chart.data.datasets[0].data = counts; chart.update(); return; }
+        if (chart) { chart.destroy(); chart = null; }
         chart = new Chart($('defectChart').getContext('2d'), {
             type: 'bar',
             data: {
                 labels: DEFECTS.map(d => d.label),
-                datasets: [{ label: 'Jumlah Temuan', data: counts, backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6'], borderRadius: 8, barThickness: 35 }]
+                datasets: [{ label: 'Jumlah Temuan', data: counts, backgroundColor: [cssv('--bad-s'), cssv('--warn-s'), cssv('--info-s'), cssv('--violet-s')], borderRadius: 6, maxBarThickness: 44 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 onClick: (e, els) => { if (els.length) showDefectDetail(els[0].index); },
                 onHover: (e, els) => { if (e.native) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
-                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { stepSize: 1, precision: 0 } }, x: { grid: { display: false } } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { stepSize: 1, precision: 0, font: { family: "'Fira Code', monospace", size: 11 } } },
+                    x: { grid: { display: false }, border: { color: cssv('--border-strong') } }
+                },
                 plugins: { legend: { display: false } }
             }
         });
@@ -488,7 +770,8 @@
         try { localStorage.setItem('complianceView', v); } catch (e) {}
         drawCompliance();
     }
-    const pctColor = p => p >= COMPLIANCE_TARGET ? '#10b981' : p >= 50 ? '#f59e0b' : '#ef4444';
+    const pctTone = p => p >= COMPLIANCE_TARGET ? 'ok' : p >= 50 ? 'warn' : 'bad';
+    const pctColor = p => cssv(`--${pctTone(p)}-s`);
 
     function renderComplianceChart(start, end, rak) {
         // Rak yang dicek di tiap tanggal (Senin-Sabtu). Tanpa filter tanggal = bulan berjalan.
@@ -513,6 +796,7 @@
         const avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0;
 
         $('compliance-badge').textContent = 'Rata-rata ' + avg + '%';
+        $('compliance-badge').className = `chip chip-${pctTone(avg)} num`;
         $('compliance-sub').textContent = rak === 'ALL' ? 'Persentase rak yang dicek per tanggal (Senin–Sabtu)' : 'Status pengecekan rak ini per tanggal (Senin–Sabtu)';
         $('compliance-desc').textContent = dates.length
             ? `${dates[0]} s/d ${dates[dates.length - 1]} • ${dates.length} hari kerja • target ${COMPLIANCE_TARGET}%`
@@ -526,7 +810,8 @@
         const { dates, total, pcts, checked } = complianceCtx;
         document.querySelectorAll('#compliance-views button').forEach(b => {
             const on = b.dataset.view === complianceView;
-            b.className = 'px-3 py-1 rounded-md transition ' + (on ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700');
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on);
         });
         const heat = complianceView === 'heat';
         $('compliance-canvas-wrap').classList.toggle('hidden', heat);
@@ -535,14 +820,15 @@
         if (heat) { drawComplianceDenah(); return; }
 
         const isLine = complianceView === 'line';
+        const info = cssv('--info-s');
         const ds = [{
             label: 'Rak dicek (%)', data: pcts,
             ...(isLine
-                ? { type: 'line', borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,0.10)', fill: true, tension: 0.3, borderWidth: 2,
-                    pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: pcts.map(pctColor), pointBorderColor: '#fff', pointBorderWidth: 1.5 }
+                ? { type: 'line', borderColor: info, backgroundColor: info + '22', fill: true, tension: 0.3, borderWidth: 2,
+                    pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: pcts.map(pctColor), pointBorderColor: cssv('--surface'), pointBorderWidth: 1.5 }
                 : { type: 'bar', backgroundColor: pcts.map(pctColor), borderRadius: 3, maxBarThickness: 18 })
         }];
-        if (isLine) ds.push({ label: 'Target', type: 'line', data: dates.map(() => COMPLIANCE_TARGET), borderColor: '#94a3b8', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false });
+        if (isLine) ds.push({ label: 'Target', type: 'line', data: dates.map(() => COMPLIANCE_TARGET), borderColor: cssv('--faint'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false });
 
         complianceChart = new Chart($('complianceChart').getContext('2d'), {
             data: { labels: dates.map(d => d.slice(8)), datasets: ds },
@@ -555,8 +841,8 @@
                 },
                 onHover: (ev, els) => { if (ev.native) ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
                 scales: {
-                    y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%', stepSize: 25 } },
-                    x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0, font: { size: 10 } } }
+                    y: { beginAtZero: true, max: 100, grid: { color: cssv('--grid') }, border: { display: false }, ticks: { callback: v => v + '%', stepSize: 25, font: { family: "'Fira Code', monospace", size: 11 } } },
+                    x: { grid: { display: false }, border: { color: cssv('--border-strong') }, ticks: { autoSkip: true, maxRotation: 0, font: { family: "'Fira Code', monospace", size: 10 } } }
                 },
                 plugins: {
                     legend: { display: false },
@@ -583,8 +869,16 @@
     function drawComplianceDenah() {
         const { dates, names, byDate } = complianceCtx;
         const box = $('compliance-heat');
-        if (!dates.length || !names.length) { box.innerHTML = '<p class="text-center text-xs text-slate-400 py-10">Belum ada data pada rentang ini.</p>'; return; }
+        if (!dates.length || !names.length) { box.innerHTML = '<div class="state state-empty">Belum ada data pada rentang ini.</div>'; return; }
         if (denahDate && !dates.includes(denahDate)) denahDate = '';
+
+        const K = {
+            text: cssv('--text'), muted: cssv('--muted'), faint: cssv('--faint'),
+            empty: cssv('--surface-2'), emptyStroke: cssv('--border-strong'),
+            bad: cssv('--bad-s'), onBad: cssv('--on-bad-s'), badBg: cssv('--bad-bg'), badFg: cssv('--bad-fg'),
+            ok: cssv('--ok-s'), onOk: cssv('--on-ok-s'), warn: cssv('--warn-s'), onWarn: cssv('--on-warn-s')
+        };
+        const tone = { ok: [K.ok, K.onOk], warn: [K.warn, K.onWarn], bad: [K.bad, K.onBad] };
 
         const stat = {};
         names.forEach(n => {
@@ -607,9 +901,11 @@
         ];
         const clickable = [];
         const blockPcts = { A: [], B: [], C: [], D: [] };
+        const font = "font-family=\"'Fira Sans', sans-serif\"";
+        const mono = "font-family=\"'Fira Code', monospace\"";
         let svg = '';
         blocks.forEach(b => {
-            svg += `<text x="${b.x}" y="${b.y - 12}" font-size="13" font-weight="700" fill="#475569">ROW ${b.id}</text>`;
+            svg += `<text x="${b.x}" y="${b.y - 12}" ${font} font-size="13" font-weight="700" fill="${K.muted}">ROW ${b.id}</text>`;
             let x = b.x;
             b.groups.forEach(g => {
                 const gx = x;
@@ -617,26 +913,28 @@
                     const code = b.id + String(n).padStart(2, '0');
                     const name = byCode[code];
                     const s = name ? stat[name] : null;
-                    let fill = '#f1f5f9', stroke = '#cbd5e1', txt = '#94a3b8', dash = ' stroke-dasharray="4 3"', pctTxt = '', tip;
+                    let fill = K.empty, stroke = K.emptyStroke, txt = K.faint, dash = ' stroke-dasharray="4 3"', pctTxt = '', tip;
                     if (!name) tip = `${code} • belum ada PIC`;
                     else if (!s) tip = `${rakLabel(name)} • di luar filter rak`;
                     else {
                         dash = '';
                         if (s.ok === null) {
-                            fill = pctColor(s.pct); stroke = fill; txt = s.pct >= 50 && s.pct < COMPLIANCE_TARGET ? '#422006' : '#ffffff';
+                            const [f, t] = tone[pctTone(s.pct)];
+                            fill = f; stroke = f; txt = t;
                             pctTxt = s.pct + '%';
                             tip = `${rakLabel(name)}\n${s.done} dari ${dates.length} hari terlapor (${s.pct}%)`;
                         } else {
-                            fill = s.ok ? '#10b981' : '#fecaca'; stroke = s.ok ? '#059669' : '#fca5a5'; txt = s.ok ? '#ffffff' : '#7f1d1d';
+                            if (s.ok) { fill = K.ok; stroke = K.ok; txt = K.onOk; }
+                            else { fill = K.badBg; stroke = K.bad; txt = K.badFg; }
                             pctTxt = s.ok ? '✓' : '✗';
                             tip = `${rakLabel(name)}\n${denahDate} • ${s.ok ? 'Sudah dicek' : 'Belum dicek'}`;
                         }
                     }
                     const idx = name && s ? clickable.push(name) - 1 : -1;
-                    svg += `<g${idx >= 0 ? ` class="rk" data-n="${idx}" style="cursor:pointer"` : ''}><title>${esc(tip)}</title>
+                    svg += `<g${idx >= 0 ? ` class="rk" data-n="${idx}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ', '))}" style="cursor:pointer"` : ''}><title>${esc(tip)}</title>
                         <rect x="${x}" y="${b.y}" width="${RW}" height="${b.h}" rx="4" fill="${fill}" stroke="${stroke}"${dash}/>
-                        <text x="${x + RW / 2}" y="${b.y + 17}" text-anchor="middle" font-size="12" font-weight="700" fill="${txt}">${code}</text>
-                        <text x="${x + RW / 2}" y="${b.y + 33}" text-anchor="middle" font-size="11" font-weight="600" fill="${txt}">${pctTxt}</text></g>`;
+                        <text x="${x + RW / 2}" y="${b.y + 17}" text-anchor="middle" ${mono} font-size="11" font-weight="600" fill="${txt}">${code}</text>
+                        <text x="${x + RW / 2}" y="${b.y + 33}" text-anchor="middle" ${mono} font-size="10" font-weight="600" fill="${txt}">${pctTxt}</text></g>`;
                     x += RW + (i < g.length - 1 ? PG : 0);
                 });
                 // nama PIC vertikal; rak berurutan dengan PIC sama berbagi satu nama di tengahnya
@@ -650,10 +948,10 @@
                         const cx = gx + i * (RW + PG) + ((j - i + 1) * RW + (j - i) * PG) / 2;
                         let label = picByRak[nm] || '';
                         if (label.length > maxC) label = label.slice(0, maxC - 1) + '…';
-                        const amber = stat[nm].ok === null && stat[nm].pct >= 50 && stat[nm].pct < COMPLIANCE_TARGET;
-                        const ink = stat[nm].ok === false ? '#7f1d1d' : amber ? '#422006' : '#ffffff';
-                        svg += `<text transform="translate(${cx + 4} ${b.y + 44 + (b.h - 44) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${ink}" style="pointer-events:none">${esc(label)}</text>`;
-                        if (!blockPcts[b.id].some(o => o.n === nm)) blockPcts[b.id].push({ n: nm, pct: stat[nm].pct });
+                        const st = stat[nm];
+                        const ink = st.ok === false ? K.badFg : st.ok === true ? K.onOk : tone[pctTone(st.pct)][1];
+                        svg += `<text transform="translate(${cx + 4} ${b.y + 44 + (b.h - 44) / 2}) rotate(-90)" text-anchor="middle" ${font} font-size="12" fill="${ink}" style="pointer-events:none">${esc(label)}</text>`;
+                        if (!blockPcts[b.id].some(o => o.n === nm)) blockPcts[b.id].push({ n: nm, pct: st.pct });
                     }
                     i = j + 1;
                 }
@@ -665,27 +963,32 @@
             const l = blockPcts[id];
             if (!l.length) return '';
             const a = Math.round(l.reduce((t, o) => t + o.pct, 0) / l.length);
-            return `<span class="font-semibold" style="color:${pctColor(a)}">Row ${id} ${a}%</span>`;
-        }).filter(Boolean).join('<span class="text-slate-300">•</span>');
+            return `<span class="chip chip-${pctTone(a)} num">Row ${id} · ${a}%</span>`;
+        }).filter(Boolean).join('');
 
         const opts = '<option value="">Rata-rata seluruh hari</option>' + dates.map(d => `<option value="${d}"${d === denahDate ? ' selected' : ''}>${d}</option>`).join('');
+        const sw = c => `<span class="sw" style="background:${c}"></span>`;
         const legend = denahDate
-            ? `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>Sudah dicek</span><span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-red-200"></span>Belum dicek</span>`
-            : `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>≥ ${COMPLIANCE_TARGET}%</span><span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>50–${COMPLIANCE_TARGET - 1}%</span><span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-red-500"></span>&lt; 50%</span>`;
-        box.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-[11px] text-slate-500">
-                <label for="denah-date" class="font-semibold">Tampilkan</label>
-                <select id="denah-date" class="border border-slate-200 rounded-lg px-2 py-1 text-[11px] text-slate-700 font-semibold">${opts}</select>
+            ? `<span class="flex items-center gap-1.5">${sw(K.ok)}Sudah dicek</span><span class="flex items-center gap-1.5">${sw(K.badBg)}Belum dicek</span>`
+            : `<span class="flex items-center gap-1.5">${sw(K.ok)}≥ ${COMPLIANCE_TARGET}%</span><span class="flex items-center gap-1.5">${sw(K.warn)}50–${COMPLIANCE_TARGET - 1}%</span><span class="flex items-center gap-1.5">${sw(K.bad)}&lt; 50%</span>`;
+        box.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
+                <label for="denah-date" class="field-label">Tampilkan</label>
+                <select id="denah-date" class="field">${opts}</select>
                 <span class="flex flex-wrap items-center gap-2">${avgTxt}</span>
-                <span class="sm:ml-auto">Klik rak untuk melihat riwayat PIC</span>
+                <span class="sub sm:ml-auto" style="margin:0">Klik rak untuk melihat riwayat PIC</span>
             </div>
-            <div class="overflow-x-auto border border-slate-100 rounded-xl p-3">
+            <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface)">
                 <svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:820px" role="img" aria-label="Denah rak gudang JDC dengan persentase kepatuhan tiap PIC">${svg}</svg>
             </div>
-            <div class="flex items-center justify-center gap-4 mt-2 text-[10px] text-slate-500">${legend}
-                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm border border-dashed border-slate-300 bg-slate-100"></span>Belum ada PIC / di luar filter</span>
+            <div class="legend" style="justify-content:center;margin-top:10px">${legend}
+                <span class="flex items-center gap-1.5"><span class="sw" style="background:${K.empty};border:1px dashed ${K.emptyStroke}"></span>Belum ada PIC / di luar filter</span>
             </div>`;
         $('denah-date').onchange = e => { denahDate = e.target.value; drawComplianceDenah(); };
-        box.querySelectorAll('.rk[data-n]').forEach(el => el.addEventListener('click', () => openPicDetail(clickable[+el.dataset.n])));
+        box.querySelectorAll('.rk[data-n]').forEach(el => {
+            const open = () => openPicDetail(clickable[+el.dataset.n]);
+            el.addEventListener('click', open);
+            el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+        });
     }
 
     function renderLeaderboard(start, end) {
@@ -705,7 +1008,13 @@
         const parts = [];
         if (belum) parts.push(`${belum} PIC belum lapor`);
         if (kurang) parts.push(`${kurang} kurang aktif`);
-        $('leaderboard-summary').textContent = !sorted.length ? '' : (parts.length ? '⚠ ' + parts.join(' · ') : (expected ? '✔ Semua PIC aktif' : ''));
+        const sum = $('leaderboard-summary');
+        if (!sorted.length || (!parts.length && !expected)) sum.style.display = 'none';
+        else {
+            sum.style.display = '';
+            sum.className = 'chip ' + (parts.length ? 'chip-bad' : 'chip-ok');
+            sum.innerHTML = parts.length ? ic('alert') + esc(parts.join(' · ')) : ic('check') + 'Semua PIC aktif';
+        }
         const tbody = $('leaderboard-body');
         tbody.innerHTML = '';
         if (!sorted.length) { tbody.innerHTML = emptyRow(4, 'Belum ada data leaderboard.'); return; }
@@ -713,28 +1022,27 @@
         let rank = 0;
         sorted.forEach((item, i) => {
             if (i === 0 || item.count !== sorted[i - 1].count || item.days !== sorted[i - 1].days) rank = i + 1;
-            const pct = expected ? Math.min(100, Math.round(item.days / expected * 100)) : 0;
-            let badge = ['bg-emerald-50 text-emerald-700', 'Sangat Aktif'];
-            if (item.count === 0) badge = ['bg-red-50 text-red-600', 'Belum Lapor'];
-            else if (pct < 40) badge = ['bg-red-50 text-red-600', 'Kurang Aktif'];
-            else if (pct < 80) badge = ['bg-amber-50 text-amber-700', 'Cukup Aktif'];
+            const pct = pctOf(item);
+            let tone = ['ok', 'Sangat Aktif'];
+            if (item.count === 0) tone = ['bad', 'Belum Lapor'];
+            else if (pct < 40) tone = ['bad', 'Kurang Aktif'];
+            else if (pct < 80) tone = ['warn', 'Cukup Aktif'];
 
-            const rankBadge = rank === 1 ? `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-xs">🥇 #1</span>`
-                : rank === 2 ? `<span class="bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-bold text-xs">🥈 #2</span>`
-                : rank === 3 ? `<span class="bg-amber-50 text-amber-900 px-2 py-0.5 rounded-full font-bold text-xs">🥉 #3</span>`
-                : `<span class="font-bold text-slate-500">#${rank}</span>`;
+            const rankBadge = `<span class="rank ${rank <= 3 ? 'r' + rank : 'rn'}">${rank <= 3 ? rank : '#' + rank}</span>`;
 
             const tr = document.createElement('tr');
-            tr.className = 'hover:bg-blue-50/50 cursor-pointer transition';
+            tr.className = 'row-link';
+            tr.tabIndex = 0;
+            tr.setAttribute('role', 'button');
             tr.innerHTML = `
-                <td class="p-4 pl-6 text-center">${rankBadge}</td>
-                <td class="p-4 font-semibold text-slate-800 text-xs">
-                    <div class="flex items-center justify-between gap-2"><span>${esc(rakLabel(item.name))}</span>
-                    <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-bold no-print">Klik Detail</span></div>
-                </td>
-                <td class="p-4 text-center font-bold text-blue-600">${item.count} Laporan</td>
-                <td class="p-4 pr-6 text-center"><span class="text-xs px-2.5 py-1 rounded-full font-semibold ${badge[0]}">${badge[1]}${expected ? ` · ${item.days}/${expected} hari (${pct}%)` : ''}</span></td>`;
-            tr.addEventListener('click', () => openPicDetail(item.name));
+                <td class="c">${rankBadge}</td>
+                <td><div class="flex items-center justify-between gap-2"><span class="rak">${esc(rakLabel(item.name))}</span>${ic('chevron', 'no-print')}</div></td>
+                <td class="c num" style="font-weight:600">${item.count}</td>
+                <td><span class="chip chip-${tone[0]}">${tone[1]}${expected ? ` · <span class="num">${item.days}/${expected} hari (${pct}%)</span>` : ''}</span>
+                    <div class="meter" aria-hidden="true"><i style="width:${pct}%;background:var(--${tone[0]}-s)"></i></div></td>`;
+            const open = () => openPicDetail(item.name);
+            tr.addEventListener('click', open);
+            tr.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
             tbody.appendChild(tr);
         });
     }
@@ -743,26 +1051,33 @@
         const target = $('checkDate').value;
         const box = $('unchecked-list');
         if (!target || !rakNames.length) {
-            box.innerHTML = `<p class="text-center text-slate-400 italic py-4">${rows.length ? 'Pilih tanggal pengecekan.' : 'Belum ada data.'}</p>`;
+            box.innerHTML = `<div class="state state-empty">${rows.length ? 'Pilih tanggal pengecekan.' : 'Belum ada data.'}</div>`;
             return;
         }
         const done = new Set(rows.filter(r => r.ymd === target).map(r => r.rak));
         const unchecked = rakNames.filter(n => !done.has(n));
         box.innerHTML = unchecked.length === 0
-            ? `<div class="bg-emerald-50 text-emerald-700 p-4 rounded-xl text-center font-medium">Luar biasa! Semua area sudah diinspeksi pada tanggal ini.</div>`
-            : `<p class="text-xs font-bold text-red-600 mb-2">Total Area Belum di Inspeksi (${unchecked.length}):</p>
-               <ul class="space-y-1.5 pl-4 list-disc text-xs text-slate-700">${unchecked.map(n => `<li><span class="font-semibold text-slate-900">${esc(rakLabel(n))}</span></li>`).join('')}</ul>`;
+            ? `<div class="state state-ok">${ic('check')}Semua area sudah diinspeksi pada tanggal ini.</div>`
+            : `<p class="eyebrow tone-bad" style="margin-bottom:8px">${unchecked.length} area belum diinspeksi</p>
+               <ul class="unchecked">${unchecked.map(n => `<li>${ic('x')}<span>${esc(rakLabel(n))}</span></li>`).join('')}</ul>`;
     }
 
+    let lastFocus = null;
     function openModal({ title, sub, cols, body, wide }) {
+        lastFocus = document.activeElement;
         $('modal-title').textContent = title;
-        $('modal-sub').textContent = sub || '';$('modal-box').className = `bg-white rounded-2xl w-full ${wide ? 'max-w-5xl' : 'max-w-3xl'} max-h-[85vh] flex flex-col shadow-2xl overflow-hidden`;
-        $('modal-head').innerHTML = cols.map((c, i) => `<th class="p-3 ${i === 0 ? 'pl-6' : ''} font-semibold">${c}</th>`).join('');
+        $('modal-sub').textContent = sub || '';
+        $('modal-box').className = 'modal-box' + (wide ? ' wide' : '');
+        $('modal-head').innerHTML = cols.map(c => `<th>${c}</th>`).join('');
         $('modal-body').innerHTML = body;
-        $('modal').classList.remove('hidden');$('modal-close').focus();
+        $('modal').classList.add('open');
+        $('modal-close').focus();
     }
-    function closeModal() { $('modal').classList.add('hidden'); }
-    $('modal').addEventListener('click', e => { if (e.target ===$('modal')) closeModal(); });
+    function closeModal() {
+        $('modal').classList.remove('open');
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
     const HIST_COLS = ['Tanggal', 'Shift', 'Pallet Rusak', 'Segel Baik', 'Produk Penyok', 'Label Baik'];
@@ -783,11 +1098,11 @@
             body: list.length ? list.map(r => histRow(r, false)).join('') : emptyRow(6, 'Tidak ada riwayat laporan untuk PIC ini pada rentang tanggal tersebut.')
         });
     }
-    const defectRows = list => list.map(x => `<tr class="hover:bg-red-50/30 transition">
-        <td class="p-3 pl-6 font-semibold text-xs text-slate-700">${esc(rakLabel(x.r.rak))}</td>
-        <td class="p-3 font-medium whitespace-nowrap">${esc(x.r.ymd || disp(x.r.tanggal))}</td>
-        <td class="p-3"><span class="bg-slate-100 text-slate-800 text-xs px-2 py-0.5 rounded">${esc(disp(x.r.shift))}</span></td>
-        <td class="p-3 pr-6 text-red-600 font-semibold">${esc(x.issues.join(', '))}</td></tr>`).join('');
+    const defectRows = list => list.map(x => `<tr>
+        <td class="rak">${esc(rakLabel(x.r.rak))}</td>
+        <td class="num" style="white-space:nowrap">${esc(x.r.ymd || disp(x.r.tanggal))}</td>
+        <td><span class="chip chip-muted">${esc(disp(x.r.shift))}</span></td>
+        <td><span class="flag">${ic('alert')}${esc(x.issues.join(', '))}</span></td></tr>`).join('');
 
     function openSemuaTemuanModal() {
         const list = sortDesc(state.defects.map(x => x.r)).map(r => state.defects.find(x => x.r === r));
@@ -817,12 +1132,12 @@
         items.sort((a, b) => (a.list.length ? 1 : 0) - (b.list.length ? 1 : 0) || a.n.localeCompare(b.n));
         const body = items.map(x => {
             const status = x.list.length
-                ? '<span class="bg-emerald-50 text-emerald-600 text-xs px-2 py-0.5 rounded font-semibold">✔ Sudah dicek</span>'
-                : '<span class="bg-red-50 text-red-600 text-xs px-2 py-0.5 rounded font-semibold">✖ Belum dicek</span>';
+                ? `<span class="chip chip-ok">${ic('check')}Sudah dicek</span>`
+                : `<span class="chip chip-bad">${ic('x')}Belum dicek</span>`;
             const shifts = x.list.length ? [...new Set(x.list.map(r => disp(r.shift)))].join(', ') : '-';
             const issues = [...new Set(x.list.flatMap(r => issuesOf(r)))];
-            const temuan = !x.list.length ? '-' : issues.length ? `<span class="text-red-600 font-semibold">${esc(issues.join(', '))}</span>` : '<span class="text-emerald-600">Sesuai standar</span>';
-            return `<tr class="hover:bg-slate-50 transition"><td class="p-3 pl-6 font-semibold text-xs text-slate-700">${esc(rakLabel(x.n))}</td><td class="p-3">${status}</td><td class="p-3 text-xs">${esc(shifts)}</td><td class="p-3 pr-6 text-xs">${temuan}</td></tr>`;
+            const temuan = !x.list.length ? '-' : issues.length ? `<span class="flag">${ic('alert')}${esc(issues.join(', '))}</span>` : '<span class="tone-ok">Sesuai standar</span>';
+            return `<tr><td class="rak">${esc(rakLabel(x.n))}</td><td>${status}</td><td>${esc(shifts)}</td><td>${temuan}</td></tr>`;
         }).join('');
         const pct = names.length ? Math.round(done / names.length * 100) : 0;
         openModal({
@@ -838,7 +1153,7 @@
         const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const lines = [['Rak / PIC', 'Tanggal', 'Shift', 'Pallet Rusak', 'Segel Baik', 'Produk Penyok', 'Label Baik'].map(cell).join(',')];
         list.forEach(r => lines.push([rakLabel(r.rak), r.ymd || r.tanggal, r.shift, r.pallet, r.segel, r.penyok, r.label].map(cell).join(',')));
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -852,9 +1167,10 @@
 
     (function init() {
         const today = toYMD(new Date());
+        syncThemeIcon();
         $('checkDate').value = today;
         setRange(today.slice(0, 8) + '01', today);
-        $('rakSelect').innerHTML = '<option value="ALL">🌐 SEMUA RAK (SUMMARY KESELURUHAN)</option>';
+        $('rakSelect').innerHTML = '<option value="ALL">Semua rak (summary keseluruhan)</option>';
         loadInitial();
     })();
 </script>
