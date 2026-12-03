@@ -1,0 +1,115 @@
+/* Daftar temuan + tindak lanjut. Penyimpanan & pemeriksaan PIN ada di apps-script/Code.gs. */
+const TL = { url: window.FOLLOWUP_URL || '', map: {}, filter: 'Aktif', current: null, error: '' };
+const findingId = (r, key) => `${r.rak}|${r.waktu}|${key}`;
+const statusOf = id => (TL.map[id] && TL.map[id].status) || 'Open';
+const safeLinks = text => (String(text || '').match(/https:\/\/[^\s,]+/g) || []);
+const linkList = (text, name) => safeLinks(text).map((u, i, a) =>
+    `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${name}${a.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' ');
+
+function evidence(r, key) {
+    const parts = [];
+    if (r.ket[key]) parts.push(esc(r.ket[key]));
+    if (r.lain) parts.push(esc(r.lain));
+    if (safeLinks(r.foto).length) parts.push(linkList(r.foto, 'Lihat foto'));
+    return parts.length ? `<span class="ket">${parts.join(' | ')}</span>` : '';
+}
+
+function findings() {
+    return sortDesc(state.ranged).flatMap(r => DEFECTS.filter(d => d.test(r)).map(d => ({ r, d, id: findingId(r, d.key) })));
+}
+
+function renderFindings() {
+    const all = findings();
+    const count = s => all.filter(f => statusOf(f.id) === s).length;
+    const tabs = TL.url
+        ? [['Aktif', count('Open') + count('Proses')], ['Open', count('Open')], ['Proses', count('Proses')], ['Solved', count('Solved')], ['Semua', all.length]]
+        : [];
+    $('tl-filter').style.display = tabs.length ? '' : 'none';
+    $('tl-filter').innerHTML = tabs.map(([n, c]) => `<button type="button" data-f="${n}" class="${TL.filter === n ? 'on' : ''}" aria-pressed="${TL.filter === n}">${n} <span class="num">${c}</span></button>`).join('');
+    $('tl-sub').textContent = !TL.url ? `${all.length} temuan. Pencatatan status belum diaktifkan.`
+        : TL.error ? 'Status tindak lanjut gagal dimuat. Klik Sinkronkan Data untuk mencoba lagi.'
+        : `${all.length} temuan, ${count('Solved')} selesai (${all.length ? Math.round(count('Solved') / all.length * 100) : 0}%)`;
+
+    const shown = !TL.url ? all : all.filter(f => {
+        const s = statusOf(f.id);
+        return TL.filter === 'Semua' || (TL.filter === 'Aktif' ? s !== 'Solved' : s === TL.filter);
+    });
+    const today = toYMD(new Date());
+    $('tl-list').innerHTML = shown.length ? shown.slice(0, 100).map(f => {
+        const s = statusOf(f.id), t = TL.map[f.id];
+        const age = f.r.ymd ? Math.max(0, Math.round((Date.parse(today) - Date.parse(f.r.ymd)) / 86400000)) : null;
+        const late = TL.url && s !== 'Solved' && (t && t.target ? t.target < today : age > 3);
+        const note = t ? [t.catatan, t.petugas && 'oleh ' + t.petugas, t.target && 'target ' + t.target, t.selesai && 'selesai ' + t.selesai].filter(Boolean).map(esc).join(', ') : '';
+        return `<li class="tl-item" data-s="${esc(TL.url ? s : 'Open')}">
+            <div>
+                <div class="flex flex-wrap items-center gap-2"><strong>${esc(f.d.label)}</strong><span class="rak">${esc(rakLabel(f.r.rak))}</span></div>
+                <span class="ket">${esc(f.r.ymd || disp(f.r.tanggal))}, ${esc(disp(f.r.shift))}</span>
+                ${evidence(f.r, f.d.key) || '<span class="ket">Tanpa keterangan di form</span>'}
+                ${note ? `<span class="ket">Tindakan: ${note} ${linkList(t.foto, 'Foto sesudah')}</span>` : ''}
+            </div>
+            <div class="tl-side">
+                <div class="flex gap-2 flex-wrap">${late ? `<span class="chip chip-bad">${t && t.target ? 'Lewat target' : age + ' hari'}</span>` : ''}
+                ${TL.url ? `<span class="chip chip-${{ Open: 'bad', Proses: 'warn', Solved: 'ok' }[s] || 'muted'}">${esc(s)}</span>` : ''}</div>
+                ${TL.url && f.r.waktu ? `<button type="button" class="btn no-print" data-id="${esc(f.id)}">Tindak lanjuti</button>` : ''}
+            </div></li>`;
+    }).join('') + (shown.length > 100 ? `<li class="tl-empty">Menampilkan 100 dari ${shown.length}. Persempit rak atau tanggal.</li>` : '')
+        : `<li class="tl-empty">${all.length ? 'Tidak ada temuan dengan status ini.' : 'Tidak ada temuan pada rak dan tanggal terpilih.'}</li>`;
+}
+
+async function loadFollowUps() {
+    if (!TL.url) return;
+    try {
+        const res = await fetch(TL.url + '?t=' + Date.now());
+        const body = await res.json();
+        if (!body.ok) throw new Error(body.error);
+        TL.map = Object.fromEntries(body.items.map(x => [x.id, x]));
+        TL.error = '';
+    } catch (e) { console.warn('Tindak lanjut gagal dimuat:', e); TL.error = e.message; }
+    renderFindings();
+}
+
+function openFollowUp(id) {
+    const f = findings().find(x => x.id === id);
+    if (!f) return;
+    const t = TL.map[id] || {}, form = $('tl-form');
+    TL.current = f;
+    form.reset();
+    form.elements.status.value = t.status || 'Open';
+    ['catatan', 'target', 'foto'].forEach(n => form.elements[n].value = t[n] || '');
+    form.elements.petugas.value = t.petugas || picByRak[f.r.rak] || '';
+    $('tl-info').textContent = `${f.d.label}, ${rakLabel(f.r.rak)}, ${f.r.ymd}`;
+    $('tl-error').classList.remove('show');
+    $('tl-modal').classList.add('open');
+    form.elements.catatan.focus();
+}
+const closeFollowUp = () => $('tl-modal').classList.remove('open');
+
+document.addEventListener('DOMContentLoaded', () => {
+    $('tl-filter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { TL.filter = b.dataset.f; renderFindings(); } });
+    $('tl-list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openFollowUp(b.dataset.id); });
+    $('tl-modal').addEventListener('click', e => { if (e.target === $('tl-modal')) closeFollowUp(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFollowUp(); });
+    $('tl-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const el = e.target.elements, f = TL.current, btn = $('tl-save');
+        const fail = m => { $('tl-error').textContent = m; $('tl-error').classList.add('show'); };
+        const data = { rak: f.r.rak, waktu: f.r.waktu, jenis: f.d.key, status: el.status.value,
+            catatan: el.catatan.value.trim(), petugas: el.petugas.value.trim(), target: el.target.value, foto: el.foto.value.trim(), pin: el.pin.value.trim() };
+        if (data.status === 'Solved' && !data.catatan) return fail('Isi catatan tindakan sebelum menandai Solved.');
+        if (data.foto && !data.foto.startsWith('https://')) return fail('Link foto harus diawali https://');
+        if (!data.pin) return fail('Isi PIN PIC rak.');
+        btn.disabled = true; btn.textContent = 'Menyimpan…';
+        try {
+            // text/plain agar browser tidak mengirim preflight yang tidak didukung Apps Script
+            const res = await fetch(TL.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) });
+            const body = await res.json();
+            if (!body.ok) return fail(body.error || 'Gagal menyimpan.');
+            TL.map[body.item.id] = body.item;
+            closeFollowUp(); renderFindings(); showMsg('Tindak lanjut tersimpan.', 'ok');
+        } catch (err) {
+            fail('Tidak bisa menghubungi penyimpanan. Periksa koneksi lalu coba lagi.');
+        } finally { btn.disabled = false; btn.textContent = 'Simpan'; }
+    });
+    loadFollowUps();
+    setInterval(() => { if (!document.hidden) loadFollowUps(); }, 5 * 60 * 1000);
+});

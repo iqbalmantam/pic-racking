@@ -26,7 +26,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
 OUT = ROOT / "data.json"
 HEADER = ["Rak_PIC", "Timestamp", "Tanggal", "Shift",
-          "Pallet_Rusak", "Segel_Baik", "Produk_Penyok", "Label_Baik"]
+          "Pallet_Rusak", "Segel_Baik", "Produk_Penyok", "Label_Baik",
+          "Nonor_Serbuk", "Debu_Kotoran", "Wrapping",
+          "Ket_Pallet", "Ket_Segel", "Ket_Penyok", "Ket_Label", "Ket_Nonor", "Ket_Debu", "Ket_Wrapping",
+          "Foto", "Ket_Lain"]
 WIB = timezone(timedelta(hours=7))
 UA = {"User-Agent": "Mozilla/5.0 (pic-racking data builder)"}
 
@@ -151,6 +154,33 @@ def build_rows(name, labels, rows):
             return default
         return r[i] if i < len(r) else ""
 
+    i_nonor = find_idx(header, ("nonor", "serbuk"))
+    i_debu = find_idx(header, ("debu", "kotoran"))
+    i_wrap = find_idx(header, ("wrapping",))
+    i_foto = find_idx(header, ("foto", "dokumentasi"))
+    i_lain = find_idx(header, ("jika ditemukan ketidaksesuaian terhadap",))
+
+    def ket_idx(i):                          # kolom "Keterangan" tepat setelah pertanyaannya
+        j = i + 1
+        return j if i != -1 and j < len(header) and header[j].startswith("keterangan") else -1
+
+    i_ket = [ket_idx(i) for i in (i_pallet, i_segel, i_penyok, i_label, i_nonor, i_debu, i_wrap)]
+
+    def text(r, i):
+        v = pick(r, i, "") if i != -1 else ""
+        if isinstance(v, datetime):
+            return v.strftime("%Y-%m-%d %H:%M:%S")
+        return str(v).strip()
+
+    def stamp(v):                            # waktu isi form, dipakai sebagai penanda laporan
+        if isinstance(v, datetime):
+            return v.strftime("%Y-%m-%d %H:%M:%S")
+        m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})", str(v).strip())
+        if m:
+            d, mo, y, h, mi, s = (int(x) for x in m.groups())
+            return f"{y:04d}-{mo:02d}-{d:02d} {h:02d}:{mi:02d}:{s:02d}"
+        return str(v).strip()
+
     out = []
     for r in rows:
         if "".join(str(x) for x in r).strip() == "":
@@ -187,7 +217,10 @@ def build_rows(name, labels, rows):
         vals = [pick(r, i_shift), pick(r, i_pallet), pick(r, i_segel),
                 pick(r, i_penyok), pick(r, i_label)]
         vals = [v.strftime("%Y-%m-%d %H:%M:%S") if isinstance(v, datetime) else v for v in vals]
-        out.append([name, "", tgl] + vals)
+        extra = [pick(r, i) for i in (i_nonor, i_debu, i_wrap)]
+        extra = [v.strftime("%Y-%m-%d %H:%M:%S") if isinstance(v, datetime) else v for v in extra]
+        waktu = stamp(pick(r, i_ts, "")) if i_ts != -1 else ""
+        out.append([name, waktu, tgl] + vals + extra + [text(r, i) for i in i_ket + [i_foto, i_lain]])
     return out
 
 

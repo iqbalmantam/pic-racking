@@ -3,7 +3,10 @@
  * data.json tetap dipakai sebagai cadangan untuk sheet yang gagal dibaca.
  */
 (function (root) {
-    const HEADER = ["Rak_PIC", "Timestamp", "Tanggal", "Shift", "Pallet_Rusak", "Segel_Baik", "Produk_Penyok", "Label_Baik"];
+    const HEADER = ["Rak_PIC", "Timestamp", "Tanggal", "Shift", "Pallet_Rusak", "Segel_Baik", "Produk_Penyok", "Label_Baik",
+        "Nonor_Serbuk", "Debu_Kotoran", "Wrapping",
+        "Ket_Pallet", "Ket_Segel", "Ket_Penyok", "Ket_Label", "Ket_Nonor", "Ket_Debu", "Ket_Wrapping",
+        "Foto", "Ket_Lain"];
     const DATE_OK = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/-]\d{1,2}[\/-]\d{4})/;
     const MAX_SELISIH_HARI = 2, MAX_SUSULAN_HARI = 90, DAY = 86400000;
     const rakKey = n => String(n).split(' - ')[0].trim();
@@ -56,6 +59,19 @@
         const pick = (r, i) => i === -1 ? '-' : (i < r.length ? r[i] : '');
         const hasTs = iTs !== -1 && iTs !== iTgl;
 
+        const iNew = [find('nonor', 'serbuk'), find('debu', 'kotoran'), find('wrapping')];
+        const iFoto = find('foto', 'dokumentasi'), iLain = find('jika ditemukan ketidaksesuaian terhadap');
+        // kolom "Keterangan" tepat setelah pertanyaannya
+        const ketIdx = i => i !== -1 && i + 1 < header.length && header[i + 1].startsWith('keterangan') ? i + 1 : -1;
+        const iText = [...[idx[1], idx[2], idx[3], idx[4], ...iNew].map(ketIdx), iFoto, iLain];
+        const asVal = v => v instanceof Date ? fmtDateTime(v) : v;
+        const text = (r, i) => i === -1 ? '' : String(asVal(pick(r, i))).trim();
+        const stamp = v => {                         // waktu isi form, dipakai sebagai penanda laporan
+            if (v instanceof Date) return fmtDateTime(v);
+            const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})/);
+            return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])} ${pad(+m[4])}:${m[5]}:${m[6]}` : String(v).trim();
+        };
+
         const out = [];
         for (const r of rows) {
             if (!r.map(String).join('').trim()) continue;
@@ -78,8 +94,9 @@
                     tgl = fmtDate(fix || sd);
                 }
             }
-            const vals = idx.map(i => { const v = pick(r, i); return v instanceof Date ? fmtDateTime(v) : v; });
-            out.push([name, '', tgl, ...vals]);
+            const vals = [...idx, ...iNew].map(i => asVal(pick(r, i)));
+            const waktu = iTs !== -1 ? stamp(pick(r, iTs)) : '';
+            out.push([name, waktu, tgl, ...vals, ...iText.map(i => text(r, i))]);
         }
         return out;
     }
