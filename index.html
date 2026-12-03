@@ -201,6 +201,12 @@
         .tl-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
         .ket { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
         .ket a, .tl-list a { color: var(--info-fg); font-weight: 600; }
+        .rp-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; background: var(--border); }
+        .rp-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 20px; background: var(--surface); }
+        .rp-list .tl-empty { grid-column: 1 / -1; background: var(--surface); }
+        .rp-count { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; line-height: 1; font-weight: 700; color: var(--beam); min-width: 44px; text-align: center; }
+        .rp-count small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+        .rp-list { margin: 0; }
         .tl-empty { padding: 24px 20px; text-align: center; color: var(--faint); font-size: 14px; }
         .tl-fields { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
         .tl-fields fieldset { border: 0; padding: 0; margin: 0; }
@@ -441,9 +447,20 @@
                     <h2 class="h2">Temuan dan Tindak Lanjut</h2>
                     <p id="tl-sub" class="sub">Mengikuti rak dan rentang tanggal terpilih</p>
                 </div>
-                <div class="seg no-print" role="group" aria-label="Saring status" id="tl-filter"></div>
+                <div class="flex flex-wrap items-center gap-2 no-print"><div class="seg" role="group" aria-label="Saring status" id="tl-filter"></div><button type="button" id="tl-wa" class="btn">Kirim ke WhatsApp</button></div>
             </div>
             <ul id="tl-list" class="tl-list"></ul>
+        </section>
+
+        <!-- Temuan berulang -->
+        <section class="card" style="overflow:hidden">
+            <div class="card-head">
+                <div>
+                    <h2 class="h2">Temuan Berulang</h2>
+                    <p class="sub">Masalah yang sama pada 3 tanggal berbeda atau lebih, mengikuti filter di atas</p>
+                </div>
+            </div>
+            <ul id="rp-list" class="rp-list"></ul>
         </section>
 
         <!-- Leaderboard -->

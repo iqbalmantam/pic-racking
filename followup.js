@@ -18,8 +18,59 @@ function findings() {
     return sortDesc(state.ranged).flatMap(r => DEFECTS.filter(d => d.test(r)).map(d => ({ r, d, id: findingId(r, d.key) })));
 }
 
+// Kode lokasi di keterangan, mis. "D02-04-34-b" atau "d02 05 29".
+function locationCodes(text) {
+    const re = /\b([A-D]\d{2})[- ](\d{2})[- ](\d{2})(?:-?([a-z])\b)?/gi;
+    return [...String(text || '').matchAll(re)].map(m => m.slice(1).filter(Boolean).join('-').toUpperCase());
+}
+
+// Temuan yang muncul pada 3 tanggal berbeda atau lebih (per lokasi; tanpa kode lokasi dihitung per area).
+function repeatGroups(list) {
+    const groups = new Map();
+    list.forEach(({ r, d }) => {
+        let codes = locationCodes(r.ket[d.key]);
+        if (!codes.length) codes = locationCodes(r.lain);
+        [...new Set(codes.length ? codes : [''])].forEach(code => {
+            const key = `${r.rak}|${d.key}|${code}`;
+            const g = groups.get(key) || { rak: r.rak, d, code, days: new Set(), last: '' };
+            if (r.ymd) { g.days.add(r.ymd); if (r.ymd > g.last) g.last = r.ymd; }
+            groups.set(key, g);
+        });
+    });
+    return [...groups.values()].filter(g => g.days.size >= 3).sort((a, b) => b.days.size - a.days.size || b.last.localeCompare(a.last));
+}
+
+function renderRepeats(all) {
+    const top = repeatGroups(all).slice(0, 8);
+    $('rp-list').innerHTML = top.length ? top.map(g => `<li class="rp-item">
+            <span class="rp-count num">${g.days.size}<small>hari</small></span>
+            <div><strong>${esc(g.d.label)}</strong><span class="ket">${g.code ? 'Lokasi ' + esc(g.code) + ', ' : ''}${esc(rakLabel(g.rak))}</span><span class="ket">Terakhir ${esc(g.last)}</span></div>
+        </li>`).join('')
+        : '<li class="tl-empty">Belum ada temuan yang berulang di 3 tanggal pada rak dan rentang ini.</li>';
+}
+
+function whatsappText(open) {
+    const MAX = 15;
+    const unique = [...new Set(open.map(f => {
+        let note = (f.r.ket[f.d.key] || f.r.lain || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (/^(tidak( ada)?|aman|sesuai|-)$/i.test(note)) note = '';       // isian pengisi, bukan keterangan
+        return `${rakLabel(f.r.rak)}: ${f.d.label} (${f.r.ymd}${TL.url ? ', ' + statusOf(f.id) : ''})${note ? ' - ' + note : ''}`;
+    }))];                                                                  // laporan ganda ditulis sekali
+    const lines = unique.slice(0, MAX).map((t, i) => `${i + 1}. ${t}`);
+    return [`*Temuan racking yang belum selesai: ${open.length}*`, ...lines,
+        unique.length > MAX ? `dan ${unique.length - MAX} baris lainnya, lihat di dashboard.` : '',
+        `Mohon ditindaklanjuti: ${location.origin}${location.pathname}`].filter(Boolean).join('\n');
+}
+const openFindings = () => findings().filter(f => !TL.url || statusOf(f.id) !== 'Solved');
+function sendWhatsapp() {
+    const open = openFindings();
+    if (!open.length) return showMsg('Tidak ada temuan yang perlu dikirim pada rak dan rentang tanggal ini.', 'info');
+    window.open('https://wa.me/?text=' + encodeURIComponent(whatsappText(open)), '_blank', 'noopener');
+}
+
 function renderFindings() {
     const all = findings();
+    renderRepeats(all);
     const count = s => all.filter(f => statusOf(f.id) === s).length;
     const tabs = TL.url
         ? [['Aktif', count('Open') + count('Proses')], ['Open', count('Open')], ['Proses', count('Proses')], ['Solved', count('Solved')], ['Semua', all.length]]
@@ -146,6 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
         finally { TL.busy = false; }
     }));
     $('tl-remove').addEventListener('click', () => setPhoto(''));
+    $('tl-wa').addEventListener('click', sendWhatsapp);
     loadFollowUps();
     setInterval(() => { if (!document.hidden) loadFollowUps(); }, 5 * 60 * 1000);
 });
