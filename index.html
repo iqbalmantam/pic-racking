@@ -519,7 +519,7 @@
     window.addEventListener('afterprint', () => {
         if (themeBeforePrint) document.documentElement.setAttribute('data-theme', themeBeforePrint);
         else document.documentElement.removeAttribute('data-theme');
-        Chart.defaults.animation = reducedMotion ? false : { duration: 350 };
+        Chart.defaults.animation = false;   // gambar langsung, tidak menunggu frame animasi
         refresh();
     });
 
@@ -528,7 +528,7 @@
         Chart.defaults.font.size = 12;
         Chart.defaults.color = cssv('--muted');
         Chart.defaults.borderColor = cssv('--grid');
-        Chart.defaults.animation = reducedMotion ? false : { duration: 350 };
+        Chart.defaults.animation = false;   // gambar langsung, tidak menunggu frame animasi
     }
 
     function normalizeDate(raw) {
