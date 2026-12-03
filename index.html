@@ -209,6 +209,12 @@
         .tl-fields .msg { margin: 0; display: none; } .tl-fields .msg.show { display: block; }
         .tl-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
         .tl-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+        .tl-fields [hidden] { display: none; }
+        .tl-pick { position: relative; min-height: 44px; }
+        .tl-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+        .tl-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+        .tl-preview { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+        .tl-preview img { max-width: 100%; max-height: 180px; border-radius: 5px; border: 1px solid var(--border-strong); }
         .tl-status input { position: absolute; opacity: 0; }
         .tl-status span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--border-strong); border-radius: 5px; font-weight: 600; cursor: pointer; }
         .tl-status input:checked + span { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
@@ -507,6 +513,14 @@
             <div class="tl-two">
                 <label class="f"><span class="field-label">Dikerjakan oleh</span><input name="petugas" class="field" maxlength="60"></label>
                 <label class="f"><span class="field-label">Target selesai</span><input type="date" name="target" class="field"></label>
+            </div>
+            <div id="tl-upload" class="f" hidden>
+                <span class="field-label">Foto sesudah perbaikan (opsional)</span>
+                <div class="tl-two">
+                    <label class="btn tl-pick">Ambil foto<input type="file" id="tl-camera" accept="image/*" capture="environment"></label>
+                    <label class="btn tl-pick">Pilih dari galeri<input type="file" id="tl-gallery" accept="image/*"></label>
+                </div>
+                <div id="tl-preview" class="tl-preview" hidden><img id="tl-preview-img" alt="Pratinjau foto sesudah perbaikan"><button type="button" id="tl-remove" class="btn">Hapus foto</button></div>
             </div>
             <label class="f"><span class="field-label">Link foto sesudah perbaikan (opsional)</span><input type="url" name="foto" class="field" maxlength="300" placeholder="https://"></label>
             <label class="f"><span class="field-label">PIN PIC rak</span><input type="password" name="pin" class="field" inputmode="numeric" autocomplete="off" maxlength="12"></label>

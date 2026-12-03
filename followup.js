@@ -1,5 +1,5 @@
 /* Daftar temuan + tindak lanjut. Penyimpanan & pemeriksaan PIN ada di apps-script/Code.gs. */
-const TL = { url: window.FOLLOWUP_URL || '', map: {}, filter: 'Aktif', current: null, error: '' };
+const TL = { url: window.FOLLOWUP_URL || '', map: {}, filter: 'Aktif', current: null, error: '', upload: false, photo: '', busy: false };
 const findingId = (r, key) => `${r.rak}|${r.waktu}|${key}`;
 const statusOf = id => (TL.map[id] && TL.map[id].status) || 'Open';
 const safeLinks = text => (String(text || '').match(/https:\/\/[^\s,]+/g) || []);
@@ -64,8 +64,30 @@ async function loadFollowUps() {
         if (!body.ok) throw new Error(body.error);
         TL.map = Object.fromEntries(body.items.map(x => [x.id, x]));
         TL.error = '';
+        TL.upload = body.upload === true;     // true bila Apps Script versi baru sudah di-deploy
     } catch (e) { console.warn('Tindak lanjut gagal dimuat:', e); TL.error = e.message; }
     renderFindings();
+}
+
+// Perkecil foto di perangkat (sisi terpanjang 1280 px, JPEG) agar cepat terkirim.
+async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.72);
+    } finally { URL.revokeObjectURL(url); }
+}
+
+function setPhoto(dataUrl) {
+    TL.photo = dataUrl;
+    $('tl-preview').hidden = !dataUrl;
+    if (dataUrl) $('tl-preview-img').src = dataUrl; else $('tl-preview-img').removeAttribute('src');
 }
 
 function openFollowUp(id) {
@@ -74,6 +96,8 @@ function openFollowUp(id) {
     const t = TL.map[id] || {}, form = $('tl-form');
     TL.current = f;
     form.reset();
+    setPhoto('');
+    $('tl-upload').hidden = !TL.upload;
     form.elements.status.value = t.status || 'Open';
     ['catatan', 'target', 'foto'].forEach(n => form.elements[n].value = t[n] || '');
     form.elements.petugas.value = t.petugas || picByRak[f.r.rak] || '';
@@ -93,7 +117,8 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const el = e.target.elements, f = TL.current, btn = $('tl-save');
         const fail = m => { $('tl-error').textContent = m; $('tl-error').classList.add('show'); };
-        const data = { rak: f.r.rak, waktu: f.r.waktu, jenis: f.d.key, status: el.status.value,
+        if (TL.busy) return fail('Foto masih diproses. Tunggu sebentar.');
+        const data = { fotoData: TL.photo.split(',')[1] || '', rak: f.r.rak, waktu: f.r.waktu, jenis: f.d.key, status: el.status.value,
             catatan: el.catatan.value.trim(), petugas: el.petugas.value.trim(), target: el.target.value, foto: el.foto.value.trim(), pin: el.pin.value.trim() };
         if (data.status === 'Solved' && !data.catatan) return fail('Isi catatan tindakan sebelum menandai Solved.');
         if (data.foto && !data.foto.startsWith('https://')) return fail('Link foto harus diawali https://');
@@ -110,6 +135,17 @@ document.addEventListener('DOMContentLoaded', () => {
             fail('Tidak bisa menghubungi penyimpanan. Periksa koneksi lalu coba lagi.');
         } finally { btn.disabled = false; btn.textContent = 'Simpan'; }
     });
+    ['tl-camera', 'tl-gallery'].forEach(id => $(id).addEventListener('change', async e => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        TL.busy = true;
+        $('tl-error').classList.remove('show');
+        try { setPhoto(await shrinkPhoto(file)); }
+        catch (err) { $('tl-error').textContent = 'Foto tidak bisa dibaca. Coba ambil ulang atau pilih format JPG/PNG.'; $('tl-error').classList.add('show'); }
+        finally { TL.busy = false; }
+    }));
+    $('tl-remove').addEventListener('click', () => setPhoto(''));
     loadFollowUps();
     setInterval(() => { if (!document.hidden) loadFollowUps(); }, 5 * 60 * 1000);
 });

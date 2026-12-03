@@ -3,6 +3,7 @@
  * 1) Jalankan fungsi setup() sekali -> tab PIN, TindakLanjut, Riwayat dibuat, PIN acak 6 digit per rak.
  * 2) Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone".
  * 3) Salin URL /exec ke config.js di repo.
+ * Foto: jalankan setupFoto() sekali (beri izin Drive), lalu Deploy > Manage deployments > Edit > Version: New version.
  * Sheet ini JANGAN dibagikan publik, karena berisi PIN.
  */
 const RAKS = ['Rak A01', 'Rak A02 & A03', 'Rak A04 & A05', 'Rak A06 & A07', 'Rak A08 & A09', 'Rak A10 & A11', 'Rak A12', 'Rak A13', 'Rak A14',
@@ -31,6 +32,27 @@ function setup() {
   tab('Riwayat', COLS);
 }
 
+const FOLDER = 'Foto Tindak Lanjut Racking';
+const MAKS_FOTO = 3000000; // panjang base64, kira-kira 2 MB
+
+function folderFoto() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('folderFoto');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const baru = DriveApp.createFolder(FOLDER);
+  props.setProperty('folderFoto', baru.getId());
+  return baru;
+}
+
+function setupFoto() { folderFoto(); }
+
+// Hanya JPEG (sudah diperkecil oleh dashboard). Foto bisa dilihat siapa saja yang punya link.
+function simpanFoto(b64, nama) {
+  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', nama + '.jpg');
+  const file = folderFoto().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getUrl();
+}
+
 function reply(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -41,7 +63,7 @@ function readItems() {
 }
 
 function doGet() {
-  try { return reply({ ok: true, items: readItems() }); }
+  try { return reply({ ok: true, upload: true, items: readItems() }); }
   catch (e) { return reply({ ok: false, error: 'Penyimpanan belum disiapkan. Jalankan setup().' }); }
 }
 
@@ -65,12 +87,18 @@ function doPost(e) {
     }
     cache.remove(key);
 
-    const catatan = text(d.catatan, 500), foto = text(d.foto, 300);
+    const catatan = text(d.catatan, 500), fotoData = String(d.fotoData || '');
+    let foto = text(d.foto, 300);
+    if (fotoData && (fotoData.length > MAKS_FOTO || !/^\/9j\/[A-Za-z0-9+\/]+=*$/.test(fotoData))) return reply({ ok: false, error: 'Foto tidak valid atau terlalu besar.' });
     if (d.status === 'Solved' && !catatan) return reply({ ok: false, error: 'Catatan wajib diisi untuk Solved.' });
     if (foto && foto.indexOf('https://') !== 0) return reply({ ok: false, error: 'Link foto harus diawali https://' });
 
     const now = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
     const id = [rak, waktu, jenis].join('|');
+    if (fotoData) {
+      try { foto = simpanFoto(fotoData, rak + ' ' + jenis + ' ' + now.replace(/:/g, '-')); }
+      catch (e) { return reply({ ok: false, error: 'Foto gagal disimpan ke Drive. Jalankan setupFoto() di Apps Script.' }); }
+    }
     const sheet = ss.getSheetByName('TindakLanjut');
     const items = readItems(), at = items.findIndex(x => x.id === id);
     const lama = at === -1 ? {} : items[at];
