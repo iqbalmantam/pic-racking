@@ -473,6 +473,7 @@
     </div>
 </div>
 
+<script src="live.js"></script>
 <script>
     const DATA_URL = "data.json";   // dibuat otomatis oleh GitHub Actions (scripts/build_data.py)
     const TZ = "Asia/Jakarta";
@@ -620,24 +621,65 @@
             rakNames.map(n => `<option value="${esc(n)}">${esc(rakLabel(n))}</option>`).join('');
         select.value = rakNames.includes(current) ? current : 'ALL';
 
-        $('sync-time').textContent = 'Terakhir sinkron: ' + hhmm(new Date());
-        $('sync-time').className = 'kpi-val sm tone-ok';
         $('rak-count').textContent = rakNames.length + ' rak';
-        setBadge('Sinkron ' + hhmm(new Date()), 'ok');
+    }
+
+    const stamp = d => d.toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let base = null;          // isi data.json terakhir (cadangan)
+    let lastShown = '';       // supaya grafik tidak digambar ulang bila data sama
+    let liveJob = null;
+
+    function setStatus(text, badge, tone) {
+        $('sync-time').textContent = text;
+        $('sync-time').className = 'kpi-val sm ' + (tone === 'ok' ? 'tone-ok' : 'tone-muted');
+        setBadge(badge, tone);
+    }
+    function showData(payload) {
+        const key = JSON.stringify([payload.raks, payload.data]);
+        if (key === lastShown) return;
+        processMasterData(payload);
+        lastShown = key;
+        refresh();
+        checkUncheckedRaks();
+    }
+    function showBackup() {
+        showData(base);
+        const when = base.generated ? stamp(new Date(base.generated)) : '-';
+        setStatus('Data per ' + when, 'Data cadangan', 'muted');
+    }
+
+    // Ambil langsung dari sheet; satu proses saja dalam satu waktu.
+    function syncLive() {
+        return liveJob ||= (async () => {
+            try {
+                const live = await LiveSheets.load(base);
+                showData(live);
+                const ok = live.total - live.failed.length;
+                setStatus('Data live ' + stamp(new Date()), live.failed.length ? `Live ${ok}/${live.total} sheet` : 'Live ' + hhmm(new Date()), 'ok');
+                return live;
+            } finally { liveJob = null; }
+        })();
     }
 
     async function loadInitial() {
-        showMsg('Memuat data dari Master Database…', 'info', false);
+        showMsg('Memuat data…', 'info', false);
+        // 1) tampilkan data.json dulu agar cepat, 2) lalu perbarui langsung dari sheet.
         try {
-            processMasterData(await fetchData(false));
+            base = await fetchData(false);
+            showBackup();
             hideMsg();
         } catch (err) {
-            console.error('Gagal mengambil data dari GAS:', err);
-            setBadge('Gagal memuat', 'err');
-            showMsg('Gagal memuat data Master Database (' + err.message + ').', 'err', false);
+            console.error('Gagal memuat data.json:', err);
         }
-        refresh();
-        checkUncheckedRaks();
+        setBadge('Mengambil data live…', 'load');
+        try {
+            await syncLive();
+            hideMsg();
+        } catch (err) {
+            console.error('Gagal membaca sheet:', err);
+            if (base) { showBackup(); showMsg('Sheet tidak bisa dibaca langsung, menampilkan data cadangan.', 'err'); }
+            else { setBadge('Gagal memuat', 'err'); showMsg('Gagal memuat data (' + err.message + ').', 'err', false); refresh(); checkUncheckedRaks(); }
+        }
     }
 
     async function syncData() {
@@ -646,20 +688,23 @@
         btn.disabled = true;
         setBadge('Sinkronisasi…', 'load');
         try {
-            const data = await fetchData(true);
-            processMasterData(data);
-            refresh();
-            checkUncheckedRaks();
-            showMsg(rows.length ? 'Berhasil! Data & daftar PIC telah disinkronkan.' : 'Sinkronisasi selesai, namun data kosong.', rows.length ? 'ok' : 'info');
+            try { base = await fetchData(true); } catch (e) { console.warn('data.json tidak terbaca:', e); }
+            const live = await syncLive();
+            showMsg(live.failed.length
+                ? `Sinkron selesai. Memakai data cadangan untuk: ${live.failed.join(', ')}.`
+                : 'Berhasil! Data terbaru diambil langsung dari sheet.', live.failed.length ? 'info' : 'ok');
         } catch (err) {
             console.error('Gagal sinkronisasi:', err);
-            setBadge('Sinkron gagal', 'err');
-            showMsg('Gagal melakukan sinkronisasi data (' + err.message + ').', 'err');
+            if (base) showBackup(); else setBadge('Sinkron gagal', 'err');
+            showMsg('Gagal membaca sheet (' + err.message + ').', 'err');
         } finally {
             btn.classList.remove('spin');
             btn.disabled = false;
         }
     }
+
+    // Perbarui otomatis tiap 5 menit selama tab terlihat.
+    setInterval(() => { if (!document.hidden) syncLive().catch(e => console.warn('Auto-sync gagal:', e)); }, 5 * 60 * 1000);
 
     function getFilters() {
         return { rak: $('rakSelect').value || 'ALL', start: $('startDate').value, end:$('endDate').value };
