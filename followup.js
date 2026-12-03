@@ -150,7 +150,7 @@ function openFollowUp(id) {
     setPhoto('');
     $('tl-upload').hidden = !TL.upload;
     form.elements.status.value = t.status || 'Open';
-    ['catatan', 'target', 'foto'].forEach(n => form.elements[n].value = t[n] || '');
+    ['catatan', 'target'].forEach(n => form.elements[n].value = t[n] || '');
     form.elements.petugas.value = t.petugas || picByRak[f.r.rak] || '';
     $('tl-info').textContent = `${f.d.label}, ${rakLabel(f.r.rak)}, ${f.r.ymd}`;
     $('tl-error').classList.remove('show');
@@ -170,9 +170,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const fail = m => { $('tl-error').textContent = m; $('tl-error').classList.add('show'); };
         if (TL.busy) return fail('Foto masih diproses. Tunggu sebentar.');
         const data = { fotoData: TL.photo.split(',')[1] || '', rak: f.r.rak, waktu: f.r.waktu, jenis: f.d.key, status: el.status.value,
-            catatan: el.catatan.value.trim(), petugas: el.petugas.value.trim(), target: el.target.value, foto: el.foto.value.trim(), pin: el.pin.value.trim() };
+            catatan: el.catatan.value.trim(), petugas: el.petugas.value.trim(), target: el.target.value, foto: (TL.map[f.id] || {}).foto || '', pin: el.pin.value.trim() };
         if (data.status === 'Solved' && !data.catatan) return fail('Isi catatan tindakan sebelum menandai Solved.');
-        if (data.foto && !data.foto.startsWith('https://')) return fail('Link foto harus diawali https://');
         if (!data.pin) return fail('Isi PIN PIC rak.');
         btn.disabled = true; btn.textContent = 'Menyimpan…';
         try {
