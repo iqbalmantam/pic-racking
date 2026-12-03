@@ -348,7 +348,7 @@
             <div class="kpi">
                 <div class="kpi-top"><span class="eyebrow">Status Sinkronisasi</span></div>
                 <div id="sync-time" class="kpi-val sm tone-muted">Belum sinkron</div>
-                <div class="kpi-foot"><span id="rak-count" class="chip chip-muted">0 rak</span></div>
+                <div class="kpi-foot" style="flex-wrap:wrap;gap:6px"><span id="rak-count" class="chip chip-muted">0 rak</span><span id="sheet-count" class="chip chip-muted">Sheet belum dibaca</span></div>
             </div>
         </section>
 
@@ -621,7 +621,9 @@
             rakNames.map(n => `<option value="${esc(n)}">${esc(rakLabel(n))}</option>`).join('');
         select.value = rakNames.includes(current) ? current : 'ALL';
 
-        $('rak-count').textContent = rakNames.length + ' rak';
+        // Satu area bisa mencakup beberapa rak, mis. "Rak A02 & A03" = 2 rak.
+        const fisik = rakNames.reduce((n, k) => n + k.split('&').length, 0);
+        $('rak-count').textContent = `${rakNames.length} area · ${fisik} rak`;
     }
 
     const stamp = d => d.toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -633,6 +635,12 @@
         $('sync-time').textContent = text;
         $('sync-time').className = 'kpi-val sm ' + (tone === 'ok' ? 'tone-ok' : 'tone-muted');
         setBadge(badge, tone);
+    }
+    function setSheets(text, tone, detail = '') {
+        const el = $('sheet-count');
+        el.textContent = text;
+        el.className = 'chip chip-' + tone;
+        el.title = detail;
     }
     function showData(payload) {
         const key = JSON.stringify([payload.raks, payload.data]);
@@ -646,6 +654,7 @@
         showData(base);
         const when = base.generated ? stamp(new Date(base.generated)) : '-';
         setStatus('Data per ' + when, 'Data cadangan', 'muted');
+        setSheets('Data cadangan', 'muted');
     }
 
     // Ambil langsung dari sheet; satu proses saja dalam satu waktu.
@@ -656,6 +665,8 @@
                 showData(live);
                 const ok = live.total - live.failed.length;
                 setStatus('Data live ' + stamp(new Date()), live.failed.length ? `Live ${ok}/${live.total} sheet` : 'Live ' + hhmm(new Date()), 'ok');
+                setSheets(`${ok}/${live.total} sheet live`, live.failed.length ? 'bad' : 'ok',
+                    live.failed.length ? 'Memakai data cadangan: ' + live.failed.join(', ') : 'Semua sheet terbaca langsung');
                 return live;
             } finally { liveJob = null; }
         })();
