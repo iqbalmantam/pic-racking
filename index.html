@@ -1174,7 +1174,7 @@
         });
         const expected = expectedReports(start, end);
         const sorted = rakNames.map(name => ({ name, count: counts[name], days: daysDone[name].size }))
-            .sort((a, b) => b.days - a.days || b.count - a.count);
+            .sort((a, b) => b.days - a.days || b.count - a.count || a.name.localeCompare(b.name, undefined, { numeric: true }));
         const pctOf = it => expected ? Math.min(100, Math.round(it.days / expected * 100)) : 0;
         const belum = sorted.filter(it => it.count === 0).length;
         const kurang = sorted.filter(it => it.count > 0 && pctOf(it) < 40).length;
@@ -1192,9 +1192,8 @@
         tbody.innerHTML = '';
         if (!sorted.length) { tbody.innerHTML = emptyRow(4, 'Belum ada data leaderboard.'); return; }
 
-        let rank = 0;
         sorted.forEach((item, i) => {
-            if (i === 0 || item.count !== sorted[i - 1].count || item.days !== sorted[i - 1].days) rank = i + 1;
+            const rank = i + 1; // peringkat unik (tanpa kembar); seri diurutkan berdasarkan kode rak
             const pct = pctOf(item);
             let tone = ['ok', 'Sangat Aktif'];
             if (item.count === 0) tone = ['bad', 'Belum Lapor'];
