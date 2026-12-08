@@ -1167,14 +1167,16 @@
     function renderLeaderboard(start, end) {
         const counts = Object.fromEntries(rakNames.map(n => [n, 0]));
         const daysDone = Object.fromEntries(rakNames.map(n => [n, new Set()]));
+        const lastYmd = {};
         rows.forEach(r => {
             if (!inRange(r, start, end) || counts[r.rak] === undefined) return;
             counts[r.rak]++;
+            if (r.ymd && r.ymd > (lastYmd[r.rak] || '')) lastYmd[r.rak] = r.ymd;
             if (r.ymd && !isSunday(r.ymd)) daysDone[r.rak].add(r.ymd);
         });
         const expected = expectedReports(start, end);
-        const sorted = rakNames.map(name => ({ name, count: counts[name], days: daysDone[name].size }))
-            .sort((a, b) => b.days - a.days || b.count - a.count || a.name.localeCompare(b.name, undefined, { numeric: true }));
+        const sorted = rakNames.map(name => ({ name, count: counts[name], days: daysDone[name].size, last: lastYmd[name] || '' }))
+            .sort((a, b) => b.days - a.days || b.count - a.count || b.last.localeCompare(a.last) || a.name.localeCompare(b.name, undefined, { numeric: true }));
         const pctOf = it => expected ? Math.min(100, Math.round(it.days / expected * 100)) : 0;
         const belum = sorted.filter(it => it.count === 0).length;
         const kurang = sorted.filter(it => it.count > 0 && pctOf(it) < 40).length;
@@ -1193,7 +1195,7 @@
         if (!sorted.length) { tbody.innerHTML = emptyRow(4, 'Belum ada data leaderboard.'); return; }
 
         sorted.forEach((item, i) => {
-            const rank = i + 1; // peringkat unik (tanpa kembar); seri diurutkan berdasarkan kode rak
+            const rank = i + 1; // peringkat unik (tanpa kembar); seri: yang paling baru lapor di atas, lalu kode rak
             const pct = pctOf(item);
             let tone = ['ok', 'Sangat Aktif'];
             if (item.count === 0) tone = ['bad', 'Belum Lapor'];
